@@ -1,6 +1,6 @@
 {
   "schema": "cdps-live-status-v1",
-  "updated_at": "2026-12-01T16:12:11.762Z",
+  "updated_at": "2026-12-01T16:12:13.437Z",
   "updated_taipei": "2026-12-02 00:12 CST",
   "public_safe_only": true,
   "active_run": {
@@ -15,7 +15,7 @@
     "status": "running",
     "started_at": "2026-12-01T16:12:10.337Z",
     "completed_at": null,
-    "current_stage": "role1",
+    "current_stage": "analyst",
     "review_status": "not_applicable",
     "summary": "",
     "stages": [
@@ -42,6 +42,18 @@
         "process": "沿用既有分流；本研究不重新執行 Role 1。",
         "output": "已選取重大事件",
         "handoff": "→ Role 2（重大事件）或結束"
+      },
+      {
+        "id": "analyst",
+        "role": "AI 產業分析師｜單次研究與自我檢查|AI Analyst | Single analysis and self-check",
+        "status": "running",
+        "started_at": "2026-12-01T16:12:13.433Z",
+        "completed_at": null,
+        "elapsed_ms": null,
+        "input": "—",
+        "process": "分析已保存情報與歷史證據；自我檢查非獨立審查。",
+        "output": "研究中",
+        "handoff": "—"
       }
     ]
   }
