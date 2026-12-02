@@ -1,6 +1,6 @@
 {
   "schema": "cdps-live-status-v1",
-  "updated_at": "2026-12-02T21:38:15.411Z",
+  "updated_at": "2026-12-02T21:38:17.395Z",
   "updated_taipei": "2026-12-03 05:38 CST",
   "public_safe_only": true,
   "active_run": {
@@ -15,7 +15,7 @@
     "status": "running",
     "started_at": "2026-12-02T21:38:00.771Z",
     "completed_at": null,
-    "current_stage": "collect",
+    "current_stage": "role1",
     "review_status": "not_applicable",
     "summary": "",
     "stages": [
@@ -34,14 +34,14 @@
       {
         "id": "role1",
         "role": "Role 1｜情報守門員|Role 1 | Signal Gatekeeper",
-        "status": "pending",
-        "started_at": null,
-        "completed_at": null,
-        "elapsed_ms": null,
+        "status": "skipped",
+        "started_at": "2026-12-02T21:38:17.389Z",
+        "completed_at": "2026-12-02T21:38:17.389Z",
+        "elapsed_ms": 0,
         "input": "最新未處理公開訊號",
-        "process": "等待啟動",
-        "output": "—",
-        "handoff": "→ Role 2（重大事件）或結束"
+        "process": "免費模型尚未驗證，暫停舊 AI 分析",
+        "output": "未執行 AI 分流",
+        "handoff": "本次工作結束"
       }
     ]
   }
