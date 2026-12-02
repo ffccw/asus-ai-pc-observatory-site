@@ -1,6 +1,6 @@
 {
   "schema": "cdps-live-status-v1",
-  "updated_at": "2026-12-02T09:07:18.153Z",
+  "updated_at": "2026-12-02T09:07:19.659Z",
   "updated_taipei": "2026-12-02 17:07 CST",
   "public_safe_only": true,
   "active_run": {
@@ -15,7 +15,7 @@
     "status": "running",
     "started_at": "2026-12-02T09:07:18.146Z",
     "completed_at": null,
-    "current_stage": "collect",
+    "current_stage": "role1",
     "review_status": "not_applicable",
     "summary": "",
     "stages": [
@@ -34,13 +34,13 @@
       {
         "id": "role1",
         "role": "Role 1｜情報守門員|Role 1 | Signal Gatekeeper",
-        "status": "pending",
-        "started_at": null,
-        "completed_at": null,
-        "elapsed_ms": null,
+        "status": "skipped",
+        "started_at": "2026-12-02T09:07:19.656Z",
+        "completed_at": "2026-12-02T09:07:19.656Z",
+        "elapsed_ms": 0,
         "input": "最新未處理公開訊號",
-        "process": "等待啟動",
-        "output": "—",
+        "process": "沿用既有分流；本研究不重新執行 Role 1。",
+        "output": "已選取重大事件",
         "handoff": "→ Role 2（重大事件）或結束"
       }
     ]
