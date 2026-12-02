@@ -1,6 +1,6 @@
 {
   "schema": "cdps-live-status-v1",
-  "updated_at": "2026-12-02T09:07:34.518Z",
+  "updated_at": "2026-12-02T09:07:35.847Z",
   "updated_taipei": "2026-12-02 17:07 CST",
   "public_safe_only": true,
   "active_run": {
@@ -12,12 +12,12 @@
     "origin": "agent_autonomous",
     "event_id": "auto-asus-2026-11",
     "event_title": "自主發現事件深度研究：華碩：記憶體成本上升 入門電腦考慮由 16GB 降至 8GB - NewMobileLife（ASUS）",
-    "status": "running",
+    "status": "pending_review",
     "started_at": "2026-12-02T09:07:18.146Z",
-    "completed_at": null,
+    "completed_at": "2026-12-02T09:07:35.845Z",
     "current_stage": "analyst",
-    "review_status": "not_applicable",
-    "summary": "",
+    "review_status": "pending_review",
+    "summary": "事件研究草稿已保存，尚未經人工核准。",
     "stages": [
       {
         "id": "collect",
