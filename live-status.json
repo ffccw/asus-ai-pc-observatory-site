@@ -1,6 +1,6 @@
 {
   "schema": "cdps-live-status-v1",
-  "updated_at": "2026-12-02T18:24:14.822Z",
+  "updated_at": "2026-12-02T18:24:16.536Z",
   "updated_taipei": "2026-12-03 02:24 CST",
   "public_safe_only": true,
   "active_run": {
@@ -12,12 +12,12 @@
     "origin": "agent_autonomous",
     "event_id": "",
     "event_title": "每日資料蒐集與自主競合分流",
-    "status": "running",
+    "status": "completed",
     "started_at": "2026-12-02T18:23:52.137Z",
-    "completed_at": null,
+    "completed_at": "2026-12-02T18:24:16.532Z",
     "current_stage": "role1",
     "review_status": "not_applicable",
-    "summary": "",
+    "summary": "本次僅執行資料收集；舊 AI 分析暫停，資料保留待處理。",
     "stages": [
       {
         "id": "collect",
