@@ -1,6 +1,6 @@
 {
   "schema": "cdps-live-status-v1",
-  "updated_at": "2026-12-02T09:07:20.918Z",
+  "updated_at": "2026-12-02T09:07:34.518Z",
   "updated_taipei": "2026-12-02 17:07 CST",
   "public_safe_only": true,
   "active_run": {
@@ -46,13 +46,13 @@
       {
         "id": "analyst",
         "role": "AI 產業分析師｜單次研究與自我檢查|AI Analyst | Single analysis and self-check",
-        "status": "running",
+        "status": "pending_review",
         "started_at": "2026-12-02T09:07:20.916Z",
-        "completed_at": null,
-        "elapsed_ms": null,
+        "completed_at": "2026-12-02T09:07:34.514Z",
+        "elapsed_ms": 13598,
         "input": "—",
         "process": "分析已保存情報與歷史證據；自我檢查非獨立審查。",
-        "output": "研究中",
+        "output": "單一分析師草稿已保存；自我檢查非獨立審查。",
         "handoff": "—"
       }
     ]
