@@ -1,6 +1,6 @@
 {
   "schema": "cdps-live-status-v1",
-  "updated_at": "2026-12-03T13:34:31.285Z",
+  "updated_at": "2026-12-03T13:34:41.322Z",
   "updated_taipei": "2026-12-03 21:34 CST",
   "public_safe_only": true,
   "active_run": {
@@ -42,7 +42,7 @@
         "started_at": "2026-12-03T13:34:31.283Z",
         "completed_at": null,
         "elapsed_ms": null,
-        "input": "50 筆最新未審查公開訊號",
+        "input": "25 筆最新未審查公開訊號",
         "process": "呼叫 gemini-3.5-flash-lite 依 RQ1–RQ3 進行競合價值分級與雜訊排除",
         "output": "篩選中…",
         "handoff": "→ 待分流結果"
