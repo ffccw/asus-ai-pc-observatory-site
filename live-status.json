@@ -1,6 +1,6 @@
 {
   "schema": "cdps-live-status-v1",
-  "updated_at": "2026-12-04T00:18:17.154Z",
+  "updated_at": "2026-12-04T00:18:18.496Z",
   "updated_taipei": "2026-12-04 08:18 CST",
   "public_safe_only": true,
   "active_run": {
@@ -16,12 +16,12 @@
     "origin": "agent_autonomous",
     "event_id": "",
     "event_title": "每日資料蒐集與自主競合分流",
-    "status": "running",
+    "status": "failed",
     "started_at": "2026-12-04T00:17:48.137Z",
-    "completed_at": null,
+    "completed_at": "2026-12-04T00:18:18.495Z",
     "current_stage": "role1",
     "review_status": "not_applicable",
-    "summary": "",
+    "summary": "Role 1 未全部完成：此批未完成；已完成批次已保存，未處理資料保留。（HTTP 503）本輪完成 0 批、0 筆。已保存的批次保留。",
     "stages": [
       {
         "id": "collect",
