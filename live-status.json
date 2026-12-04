@@ -1,6 +1,6 @@
 {
   "schema": "cdps-live-status-v1",
-  "updated_at": "2026-12-04T00:18:04.561Z",
+  "updated_at": "2026-12-04T00:18:17.154Z",
   "updated_taipei": "2026-12-04 08:18 CST",
   "public_safe_only": true,
   "active_run": {
@@ -14,8 +14,8 @@
     "delay_minutes": 1,
     "trigger": "workflow_dispatch",
     "origin": "agent_autonomous",
-    "event_id": "daily-2026-12-04",
-    "event_title": "每日資料蒐集與 Role 1 自主競合分流",
+    "event_id": "",
+    "event_title": "每日資料蒐集與自主競合分流",
     "status": "running",
     "started_at": "2026-12-04T00:17:48.137Z",
     "completed_at": null,
@@ -38,13 +38,13 @@
       {
         "id": "role1",
         "role": "Role 1｜情報守門員|Role 1 | Signal Gatekeeper",
-        "status": "running",
+        "status": "failed",
         "started_at": "2026-12-04T00:18:04.558Z",
-        "completed_at": null,
-        "elapsed_ms": null,
+        "completed_at": "2026-12-04T00:18:17.146Z",
+        "elapsed_ms": 12588,
         "input": "50 筆最新未審查公開訊號",
         "process": "呼叫 gemini-3.5-flash-lite 依 RQ1–RQ3 進行競合價值分級與雜訊排除",
-        "output": "篩選中…",
+        "output": "此批未完成；已完成批次已保存，未處理資料保留。（HTTP 503）本輪完成 0 批、0 筆。",
         "handoff": "→ 待分流結果"
       }
     ]
