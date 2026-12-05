@@ -1,7 +1,7 @@
 {
   "schema": "cdps-live-status-v1",
-  "updated_at": "2026-12-05T11:23:54.108Z",
-  "updated_taipei": "2026-12-05 19:23 CST",
+  "updated_at": "2026-12-05T11:24:19.470Z",
+  "updated_taipei": "2026-12-05 19:24 CST",
   "public_safe_only": true,
   "active_run": {
     "run_id": "run-47514241506",
@@ -26,14 +26,14 @@
       {
         "id": "collect",
         "role": "資料蒐集與來源檢查|Data Collection & Source Check",
-        "status": "running",
+        "status": "done",
         "started_at": "2026-12-05T11:23:54.092Z",
-        "completed_at": null,
-        "elapsed_ms": null,
-        "input": "38 公開端點＋8 家企業股價",
-        "process": "正在連線抓取 TWSE / SEC / CBC / RSS 與 2 年日股價…",
-        "output": "蒐集中…",
-        "handoff": "→ Role 1 情報守門員"
+        "completed_at": "2026-12-05T11:24:19.462Z",
+        "elapsed_ms": 25370,
+        "input": "38 public endpoints",
+        "process": "來源收集結果依執行紀錄統計；股價資料各自保留更新狀態。|Source results from the collection log; stock data retains individual status.",
+        "output": "來源 38 項：新增 7、無變化 31、失敗 0",
+        "handoff": "→ Role 1"
       },
       {
         "id": "role1",
