@@ -1,6 +1,6 @@
 {
   "schema": "cdps-live-status-v1",
-  "updated_at": "2026-12-07T11:32:08.176Z",
+  "updated_at": "2026-12-07T11:32:09.771Z",
   "updated_taipei": "2026-12-07 19:32 CST",
   "public_safe_only": true,
   "active_run": {
@@ -16,12 +16,12 @@
     "origin": "agent_autonomous",
     "event_id": "",
     "event_title": "每日資料蒐集與自主競合分流",
-    "status": "running",
+    "status": "partial",
     "started_at": "2026-12-07T11:23:56.415Z",
-    "completed_at": null,
+    "completed_at": "2026-12-07T11:32:09.724Z",
     "current_stage": "role1",
     "review_status": "not_applicable",
-    "summary": "",
+    "summary": "Role 1 未全部完成：模型暫時過載（HTTP 503），重試與冷卻後仍未恢復；已完成批次已保存，未處理資料保留到下一批。（HTTP 503）本輪完成 1 批、50 筆。已保存的批次保留。",
     "stages": [
       {
         "id": "collect",
