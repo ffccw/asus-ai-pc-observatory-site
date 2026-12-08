@@ -1,6 +1,6 @@
 {
   "schema": "cdps-live-status-v1",
-  "updated_at": "2026-12-08T11:29:51.015Z",
+  "updated_at": "2026-12-08T11:29:52.327Z",
   "updated_taipei": "2026-12-08 19:29 CST",
   "public_safe_only": true,
   "active_run": {
@@ -16,12 +16,12 @@
     "origin": "agent_autonomous",
     "event_id": "daily-2026-12-08",
     "event_title": "每日資料蒐集與 Role 1 自主競合分流",
-    "status": "running",
+    "status": "completed",
     "started_at": "2026-12-08T11:23:54.785Z",
-    "completed_at": null,
+    "completed_at": "2026-12-08T11:29:52.325Z",
     "current_stage": "role1",
     "review_status": "not_applicable",
-    "summary": "",
+    "summary": "Role 1 完成 32 筆分流：保留 8 筆、排除 12 筆、重大觸發 0 筆。",
     "stages": [
       {
         "id": "collect",
