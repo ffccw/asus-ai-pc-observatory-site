@@ -1,7 +1,7 @@
 {
   "schema": "cdps-live-status-v1",
-  "updated_at": "2026-12-14T15:09:57.025Z",
-  "updated_taipei": "2026-12-14 23:09 CST",
+  "updated_at": "2026-12-14T15:11:00.472Z",
+  "updated_taipei": "2026-12-14 23:11 CST",
   "public_safe_only": true,
   "active_run": {
     "run_id": "run-49317865681",
@@ -38,14 +38,14 @@
       {
         "id": "role1",
         "role": "Role 1｜情報守門員|Role 1 | Signal Gatekeeper",
-        "status": "running",
+        "status": "done",
         "started_at": "2026-12-14T15:09:57.021Z",
-        "completed_at": null,
-        "elapsed_ms": null,
+        "completed_at": "2026-12-14T15:11:00.469Z",
+        "elapsed_ms": 63448,
         "input": "31 筆最新未審查公開訊號",
-        "process": "呼叫 gemini-3.5-flash-lite 依 RQ1–RQ3 進行競合價值分級與雜訊排除",
-        "output": "篩選中…",
-        "handoff": "→ 待分流結果"
+        "process": "完成 RQ1–RQ3 競合價值篩選（gemini-3.5-flash-lite）",
+        "output": "保留 7 筆核心／延伸、排除 20 筆雜訊、標記 2 筆深度研究觸發",
+        "handoff": "→ 保留篩選結果，結束本批次"
       }
     ]
   }
