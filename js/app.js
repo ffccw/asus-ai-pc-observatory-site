@@ -145,7 +145,7 @@
         <h1 id="hero-h">${esc(t('site_name'))}</h1>
         <p>${LL('用可追溯的公開證據，從華碩的角度看平台、競品與供應鏈怎麼變化，並比較前後差異，支援華碩台灣筆電與 AI PC 策略判斷。', 'Traceable public evidence, read from ASUS\'s side: how platforms, rivals and the supply chain move over time, to support ASUS\'s Taiwan laptop and AI PC strategy.')}</p></div>
       <div class="hero-media"><div class="hero-media-caption"><b>${LL('兩分鐘專題影片', 'Two-minute project video')}</b><span>${LL('從 AI PC 崛起看華碩競合', 'ASUS coopetition in the AI PC era')}</span></div>
-        <video class="project-video" controls preload="none" poster="./media/g2-project-video-poster.jpg" src="./media/g2-project-video.mp4"></video></div></div></section>`;
+        <video class="project-video" controls preload="none" poster="./media/g2-project-video-v6-poster.jpg" src="./media/g2-project-video-v6.mp4"></video></div></div></section>`;
   }
   function aboutIntro(LL) {
     const A = ABOUT, en = I18N.lang === 'en';
@@ -1338,7 +1338,7 @@
       <span class="hint">${L2('左右滑動或按 ← → 切換頁面', 'Swipe or press ← → to switch pages')}</span>
       ${N ? `<button type="button" class="n" data-go="${N[0]}"><small>NEXT · 0${i + 2} →</small>${esc(t(N[1]))}</button>` : '<span></span>'}</nav>`);
     let fab = document.getElementById('fab');
-    if (!fab) { fab = document.createElement('a'); fab.id = 'fab'; fab.className = 'fab noprint'; fab.href = '#/agent'; fab.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 2.4 1.3 4.6 3.4 6.1L4.5 21l4.2-2.2c1 .3 2.1.4 3.3.4 5.5 0 10-3.6 10-8.1S17.5 3 12 3zm-4 9.3a1.3 1.3 0 110-2.6 1.3 1.3 0 010 2.6zm4 0a1.3 1.3 0 110-2.6 1.3 1.3 0 010 2.6zm4 0a1.3 1.3 0 110-2.6 1.3 1.3 0 010 2.6z"/></svg>'; document.body.appendChild(fab); }
+    if (!fab) { fab = document.createElement('a'); fab.id = 'fab'; fab.className = 'fab noprint'; fab.href = '#/agent'; fab.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5v3"/><circle cx="12" cy="2.5" r="1" fill="currentColor"/><rect x="4" y="6" width="16" height="12" rx="4"/><circle cx="9" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M9.5 15.5h5"/><path d="M2 11v3M22 11v3"/><path d="M9 18v2.5h6V18"/></svg>'; document.body.appendChild(fab); }
     fab.setAttribute('aria-label', t('nav_agent')); fab.title = t('nav_agent'); fab.hidden = page === 'agent';
   }
   const goRel = d => { const i = NAV.findIndex(n => n[0] === main.dataset.page); const n = NAV[i + d]; if (i >= 0 && n) location.hash = '#/' + n[0]; };
