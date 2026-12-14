@@ -49,12 +49,69 @@
     th.textContent = I18N.lang === 'en' ? (dark ? 'Light' : 'Dark') : (dark ? '淺色' : '深色');
     th.setAttribute('aria-label', I18N.lang === 'en' ? 'Switch light/dark theme' : '切換深淺色');
     document.getElementById('lang').setAttribute('aria-label', I18N.lang === 'en' ? 'Switch to Chinese' : 'Switch to English');
+    voiceBtn();
     document.getElementById('foot').innerHTML = `<p>${I18N.lang === 'en' ? 'Advisors · <b>Prof. Shihmin Lo</b> &amp; <b>Prof. Katie Mei</b>' : '指導教授　<b>駱世民</b> 教授、<b>梅筱珍</b> 教授'}</p><p>CDPS-EMI ${I18N.lang === 'en' ? 'Group 2' : '第 2 組'}${IDX ? ` · ${t('data_through')} ${esc(IDX.as_of)} · ${t('updated')} ${esc(IDX.generated_at.slice(0, 16).replace('T', ' '))} UTC` : ''}</p>`;
   }
   document.addEventListener('click', e => {
     const g = e.target.closest('[data-go]'); if (g) { location.hash = '#/' + g.dataset.go; }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.logo')) location.hash = '#/home'; if (e.key === 'Escape') closeDrawer(); });
+
+  // ---------------- 語音導覽 (old-site feature, Owner 12/15): reads the page on screen with the browser's own speech ----------------
+  // Reads the open card sheet if one is open, otherwise <main>; skips charts, buttons, pager and the video. zh-TW or en-US
+  // per chunk, chunks end at sentence marks so pause/resume picks up where it stopped. No audio files, no external service.
+  const VOICE = { s: null, gen: 0 };
+  const canSpeak = () => 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+  function voiceBtn() {
+    const b = document.getElementById('voice'); if (!b) return;
+    const on = !!(VOICE.s && !VOICE.s.paused), en = I18N.lang === 'en';
+    b.hidden = !canSpeak();
+    b.textContent = on ? (en ? '⏸ Pause' : '⏸ 暫停') : (en ? '▶ Listen' : '▶ 語音導覽');
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.setAttribute('aria-label', en ? 'Audio narration of this page' : '語音導覽：朗讀這一頁');
+    b.classList.toggle('on', on);
+  }
+  function voiceText() {
+    const root = document.querySelector('.hfacet') || main;
+    const SKIP = '.chart,button,.fx-pager,video,svg,script,style,.noprint,[aria-hidden="true"],.hscrim';
+    const seen = new Set(), out = [];
+    root.querySelectorAll('h1,h2,h3,h4,p,li,blockquote,.kpi > span,.facet > span,figcaption').forEach(el => {
+      if (el.closest(SKIP) || !el.offsetParent) return;
+      for (let a = el.parentElement; a && a !== root; a = a.parentElement) if (seen.has(a)) return;
+      const c = el.cloneNode(true); c.querySelectorAll('.sec-sub,.refs').forEach(x => x.remove());
+      const tx = (c.textContent || '').replace(/#[\w-]+/g, '').replace(/\s+/g, ' ').trim(); if (!tx) return;
+      seen.add(el); out.push(/[。！？.!?：:]$/.test(tx) ? tx : tx + (I18N.lang === 'en' ? '.' : '。'));
+    });
+    return out.join('\n');
+  }
+  function voiceLang(text, fb) { const han = (text.match(/[㐀-鿿]/g) || []).length, lat = (text.match(/[A-Za-z]/g) || []).length; return han && han * 4 >= lat ? 'zh-TW' : lat ? 'en-US' : fb; }
+  function voicePick(lang) {
+    const vs = speechSynthesis.getVoices?.() || [], base = lang.slice(0, 2).toLowerCase();
+    const m = vs.filter(v => String(v.lang || '').toLowerCase().replace('_', '-').startsWith(base));
+    return m.find(v => v.lang.replace('_', '-').toLowerCase() === lang.toLowerCase()) || m[0] || null;
+  }
+  function voiceStop() { VOICE.gen++; VOICE.s = null; if (canSpeak() && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); voiceBtn(); }
+  function voiceNext() {
+    const s = VOICE.s; if (!s || s.paused) return;
+    if (s.off >= s.text.length) { voiceStop(); return; }
+    const rest = s.text.slice(s.off), lim = Math.min(s.off === 0 ? 70 : 160, rest.length);
+    const head = rest.slice(0, lim), mk = head.match(/[。！？.!?；;\n]/g);
+    const chunk = mk ? head.slice(0, head.lastIndexOf(mk[mk.length - 1]) + 1) : head;
+    const gen = ++VOICE.gen, u = new SpeechSynthesisUtterance(chunk), lang = voiceLang(chunk, s.lang), v = voicePick(lang);
+    u.lang = v?.lang || lang; if (v) u.voice = v;
+    u.onend = () => { if (VOICE.s !== s || gen !== VOICE.gen || s.paused) return; s.off += chunk.length; voiceNext(); };
+    u.onerror = () => { if (VOICE.s === s && gen === VOICE.gen) voiceStop(); };
+    speechSynthesis.speak(u); voiceBtn();
+  }
+  if (canSpeak()) { speechSynthesis.getVoices?.(); window.addEventListener('pagehide', voiceStop); }
+  document.getElementById('voice').onclick = () => {
+    if (!canSpeak()) return;
+    const s = VOICE.s;
+    if (s && !s.paused) { s.paused = true; VOICE.gen++; speechSynthesis.cancel(); voiceBtn(); return; }
+    if (s && s.paused) { s.paused = false; voiceNext(); return; }
+    const text = voiceText(); if (!text) return;
+    VOICE.s = { text, off: 0, lang: I18N.lang === 'en' ? 'en-US' : 'zh-TW', paused: false }; voiceNext();
+  };
   document.getElementById('lang').onclick = () => { I18N.set(I18N.lang === 'en' ? 'zh' : 'en'); route(); };
   document.getElementById('theme').onclick = () => { const n = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; try { localStorage.setItem('g2-theme', n); } catch {} route(); };
 
@@ -144,7 +201,7 @@
       <div class="hero-text"><p class="hero-kicker"><span class="hero-badge">CDPS-EMI ${LL('第 2 組', 'Group 2')}</span>#ASUS　#AI-PC　#Coopetition</p>
         <h1 id="hero-h">${esc(t('site_name'))}</h1>
         <p>${LL('用可追溯的公開證據，從華碩的角度看平台、競品與供應鏈怎麼變化，並比較前後差異，支援華碩台灣筆電與 AI PC 策略判斷。', 'Traceable public evidence, read from ASUS\'s side: how platforms, rivals and the supply chain move over time, to support ASUS\'s Taiwan laptop and AI PC strategy.')}</p></div>
-      <div class="hero-media"><div class="hero-media-caption"><b>${LL('兩分鐘專題影片', 'Two-minute project video')}</b><span>${LL('從 AI PC 崛起看華碩競合', 'ASUS coopetition in the AI PC era')}</span></div>
+      <div class="hero-media"><div class="hero-media-caption"><b>${LL('兩分鐘專題影片', 'Two-minute project video')}</b></div>
         <video class="project-video" controls preload="none" poster="./media/g2-project-video-v6-poster.jpg" src="./media/g2-project-video-v6.mp4"></video></div></div></section>`;
   }
   function aboutIntro(LL) {
@@ -577,7 +634,7 @@
       ${secHd(L('華碩現在的位置', 'Where ASUS stands now'), L('華碩 AI PC 競合儀表板｜點選卡片看趨勢', 'ASUS AI PC coopetition dashboard · click a card'), `<button class="link lens-btn" id="ov-lens" type="button">${L('分析視角說明', 'Analysis lenses')}</button>`)}
       <p class="meta ov-meta">${t('data_through')} ${esc(asOf)} · ${L('華碩對照宏碁、微星', 'ASUS vs Acer and MSI')}</p>
       <div class="dash">${cards.map((c, i) => `<a class="dcard${state.rsub === c.k ? ' on' : ''}" href="${state.rsub === c.k ? '#/home' : `${facetHref(c.k)}${c.m ? `&metric=${c.m}` : ''}`}" aria-expanded="${state.rsub === c.k}"><span class="dq">${esc(c.q)}</span><span class="dbig">${c.who === '' ? '' : esc(pname('asus')) + ' '}<b>${c.big}</b></span><span class="dsub">${c.sub}</span>${c.rank ? `<span class="drank">${esc(c.rank)}</span>` : ''}${c.chart && !c.nochart ? `<div class="mini" id="dm-${i}" aria-hidden="true"></div>` : ''}<span class="dcmp">${c.cmp}</span>${c.imp ? `<span class="dimp">${esc(c.imp)}</span>` : ''}<span class="dsrc">${L('依據', 'Basis')}${col()}${esc(c.src)}</span></a>`).join('')}</div>
-      <a class="facet agentcard" href="#/agent" data-chat="1"><b>${t('nav_agent')}</b><span>${L('想問更細的問題，直接問研究資料庫。', 'Ask the research database a specific question.')}</span><span class="go">${L('開始提問 →', 'Ask →')}</span></a>
+      
       <a class="facet agentcard" href="#/research"><b>${t('reports')}</b><span>${L('每月研究結論與圖表在「競合研究」。', 'Monthly findings and charts are under Coopetition Research.')}</span><span class="go">${L('看月報 →', 'Open →')}</span></a></section>${extras}`;
     const fsub = state.rsub && FACETS.find(f => f[0] === state.rsub);
     if (fsub) {
@@ -1368,7 +1425,7 @@
     try { do { rerun = false; await render(); } while (rerun); } finally { routing = false; }
   }
   async function render() {
-    C.disposeAll(); closeDrawer(); stopPlay(); state.vn = null; document.body.classList.remove('hf-open');
+    C.disposeAll(); closeDrawer(); stopPlay(); voiceStop(); state.vn = null; document.body.classList.remove('hf-open');
     const [k, qs] = (location.hash.replace(/^#\/?/, '') || 'home').split('?');
     const hp = new URLSearchParams(qs || '');
     if (k.startsWith('research') || k.startsWith('market')) { if (/^[a-z_]+$/.test(hp.get('metric') || '')) state.metric = hp.get('metric'); if (hp.has('comp')) state.research.comp = hp.get('comp') || null; const v = hp.get('view'); state.research.deep = !!v; if (['month', 'cum', 'cmp'].includes(v)) state.research.view = v; if (/^\d{4}-\d{2}$/.test(hp.get('month') || '')) state.research.month = hp.get('month'); if (/^\d{4}$/.test(hp.get('a') || '')) state.research.a = hp.get('a'); if (/^\d{4}$/.test(hp.get('b') || '')) state.research.b = hp.get('b'); }

@@ -400,3 +400,6 @@ code.tech{display:block;margin-top:12px;font-family:ui-monospace,SFMono-Regular,
 body.chat-open .fab{transform:rotate(-8deg)}
 @media (max-width:560px){.chat{inset:0;width:auto;height:auto;border-radius:0;border:0}body.chat-open{overflow:hidden}body.chat-open .fab{display:none}.chat-row textarea{font-size:16px}}
 @media print{body.print-chat>*:not(#chat){display:none!important}body.print-chat #chat{position:static;width:auto;height:auto;box-shadow:none;border:0}body.print-chat .chat-hd,body.print-chat .chat-in,body.print-chat .msg:not(.print-me){display:none}body.print-chat .chat{display:block!important}body.print-chat .chat-log{overflow:visible}}
+#voice.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+#voice[hidden]{display:none}
+@media (max-width:560px){#voice{padding:6px 10px}}
