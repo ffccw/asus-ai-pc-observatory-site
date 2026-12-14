@@ -8,7 +8,7 @@
   // esc also maps Chinese-only research records to their curated English text in EN mode (exact match only).
   const escRaw = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const esc = s => escRaw(typeof s === 'string' ? I18N.D(s) : s);
-  const NAV = [['home', 'nav_home'], ['intel', 'nav_intel'], ['research', 'nav_research'], ['agent', 'nav_agent']];
+  const NAV = [['home', 'nav_home'], ['intel', 'nav_intel'], ['research', 'nav_research']]; // Ask agent = chat window from the robot button (Owner 12/15)
   const ROLES = ['asus', 'competitor', 'complementor', 'supplier', 'customer', 'environment', 'unknown'];
   const CATS = ['product_tech', 'price_market', 'partnership_platform', 'investment_org', 'other_unknown', 'non_action'];
   const GROUPS = ['competitor', 'complementor', 'supplier', 'customer', 'environment'];
@@ -577,7 +577,7 @@
       ${secHd(L('華碩現在的位置', 'Where ASUS stands now'), L('華碩 AI PC 競合儀表板｜點選卡片看趨勢', 'ASUS AI PC coopetition dashboard · click a card'), `<button class="link lens-btn" id="ov-lens" type="button">${L('分析視角說明', 'Analysis lenses')}</button>`)}
       <p class="meta ov-meta">${t('data_through')} ${esc(asOf)} · ${L('華碩對照宏碁、微星', 'ASUS vs Acer and MSI')}</p>
       <div class="dash">${cards.map((c, i) => `<a class="dcard${state.rsub === c.k ? ' on' : ''}" href="${state.rsub === c.k ? '#/home' : `${facetHref(c.k)}${c.m ? `&metric=${c.m}` : ''}`}" aria-expanded="${state.rsub === c.k}"><span class="dq">${esc(c.q)}</span><span class="dbig">${c.who === '' ? '' : esc(pname('asus')) + ' '}<b>${c.big}</b></span><span class="dsub">${c.sub}</span>${c.rank ? `<span class="drank">${esc(c.rank)}</span>` : ''}${c.chart && !c.nochart ? `<div class="mini" id="dm-${i}" aria-hidden="true"></div>` : ''}<span class="dcmp">${c.cmp}</span>${c.imp ? `<span class="dimp">${esc(c.imp)}</span>` : ''}<span class="dsrc">${L('依據', 'Basis')}${col()}${esc(c.src)}</span></a>`).join('')}</div>
-      <a class="facet agentcard" href="#/agent"><b>${t('nav_agent')}</b><span>${L('想問更細的問題，直接問研究資料庫。', 'Ask the research database a specific question.')}</span><span class="go">${L('開始提問 →', 'Ask →')}</span></a>
+      <a class="facet agentcard" href="#/agent" data-chat="1"><b>${t('nav_agent')}</b><span>${L('想問更細的問題，直接問研究資料庫。', 'Ask the research database a specific question.')}</span><span class="go">${L('開始提問 →', 'Ask →')}</span></a>
       <a class="facet agentcard" href="#/research"><b>${t('reports')}</b><span>${L('每月研究結論與圖表在「競合研究」。', 'Monthly findings and charts are under Coopetition Research.')}</span><span class="go">${L('看月報 →', 'Open →')}</span></a></section>${extras}`;
     const fsub = state.rsub && FACETS.find(f => f[0] === state.rsub);
     if (fsub) {
@@ -1241,37 +1241,90 @@
     await b03();
   }
 
-  // ---------------- AGENT (W05) ----------------
-  function agent() {
+  // ---------------- AGENT (W05): chat window opened by the robot button (Owner 12/15: no separate page) ----------------
+  const ROBOT = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5v3"/><circle cx="12" cy="2.5" r="1" fill="currentColor"/><rect x="4" y="6" width="16" height="12" rx="4"/><circle cx="9" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M9.5 15.5h5"/><path d="M2 11v3M22 11v3"/><path d="M9 18v2.5h6V18"/></svg>';
+  const getNick = () => { try { return localStorage.getItem('g2-nick') || ''; } catch { return ''; } };
+  let chatBusy = false;
+  function chatEl() {
+    let c = document.getElementById('chat');
+    if (c) return c;
     const api = D.api();
-    main.innerHTML = `<section class="sec"><div class="sec-hd page-hd-row"><h1>${t('nav_agent')}</h1>${api ? `<a class="link" href="${esc((window.G2_API_BASE || '').replace(/\/$/, ''))}/desk">${t('desk')}</a>` : ''}</div>
-      <p>${t('agent_intro')}</p>${api ? '' : `<p class="warn" id="agent-preview">${t('preview_only')}</p>`}
-      <div>
-        <form class="panel" id="f-ask"><label for="q-nick">${L('暱稱（需在小組白名單上）', 'Nickname (must be on the team allowlist)')}</label><input id="q-nick" name="nickname" maxlength="40" autocomplete="nickname" value="${esc((() => { try { return localStorage.getItem('g2-nick') || ''; } catch { return ''; } })())}" style="width:100%;max-width:320px;margin-bottom:12px">
-          <label for="q-text">${t('question')}</label><textarea id="q-text" name="question" rows="4" placeholder="${esc(L('例如：宏碁和微星 2025 年在 AI PC 上做了什麼？華碩的毛利率和同業比如何？', 'e.g. What did Acer and MSI do in AI PCs in 2025? How does ASUS gross margin compare?'))}" maxlength="300" style="width:100%"></textarea>
-          <p><button class="btn" type="submit" ${api ? '' : 'disabled'}>${t('submit')}</button></p></form></div>
-      <div class="panel agent-out" id="agent-out" aria-live="polite" data-state="idle"><span class="state">${t('st_idle')}</span></div></section>`;
-    let busy = false;
-    const out = main.querySelector('#agent-out');
-    async function run(body, form) {
-      if (busy || !api) return; busy = true; form.querySelectorAll('button').forEach(b => b.disabled = true);
-      const show = (st, extra = '') => { const l = t('st_' + st); out.dataset.state = st; out.innerHTML = `<span class="state">${l.startsWith('st_') ? t('st_generating') : l}</span>${extra}`; };
-      try {
-        show('validating');
-        const r = await D.agentCreate(body);
-        let st = r.status, res = r;
-        for (let i = 0; i < 90 && !['success', 'insufficient', 'rejected', 'failed', 'rate_limited'].includes(st); i++) {
-          show(st); await new Promise(z => setTimeout(z, 2000)); res = await D.agentGet(r.request_id, r.token); st = res.status;
-        }
-        show(st, renderAgentOutput(res, st));
-        const pdf = out.querySelector('#pdf'); if (pdf) pdf.onclick = () => window.print();
-      } catch (e) { const code = e.body?.error || e.message; const M = { invalid_course_access: L('暱稱不在白名單上，請確認拼字或聯絡小組。', 'This nickname is not on the allowlist. Check the spelling or contact the team.'), nickname_required: L('請先輸入暱稱（1–40 字）。', 'Enter a nickname (1–40 characters) first.'), daily_quota: L('今天的免費資料庫額度已用完，問問 Agent 會在台北時間早上 8 點自動恢復。網站其他頁面不受影響。', 'Today\'s free database quota is used up. The agent comes back automatically at 08:00 Taipei time; the rest of the site still works.') };
-        show(e.status === 429 ? 'rate_limited' : 'failed', `<p class="note">${esc(M[code] || code)}</p>`); }
-      finally { busy = false; form.querySelectorAll('button').forEach(b => b.disabled = false); }
-    }
-    main.querySelector('#f-ask').onsubmit = e => { e.preventDefault(); const f = new FormData(e.target); const q = String(f.get('question') || '').trim(); if (!q) return;
-      const nickname = String(f.get('nickname') || '').trim(); try { localStorage.setItem('g2-nick', nickname); } catch {}
-      run({ mode: 'ask', question: q, nickname, filters: {}, lang: I18N.lang }, e.target); };
+    c = document.createElement('aside'); c.id = 'chat'; c.className = 'chat noprint'; c.hidden = true; c.setAttribute('role', 'dialog'); c.setAttribute('aria-modal', 'false');
+    c.innerHTML = `<header class="chat-hd"><span class="chat-av">${ROBOT}</span><div class="chat-ttl"><b data-l="nav_agent"></b><small data-l2="only"></small></div>
+        <button type="button" class="chat-x" id="chat-x"><span aria-hidden="true">×</span></button></header>
+      <div class="chat-log" id="chat-log" aria-live="polite"></div>
+      <form class="chat-in" id="f-ask" autocomplete="off">
+        <div class="chat-nick"><label for="q-nick" data-l2="nick"></label><input id="q-nick" name="nickname" maxlength="40" autocomplete="nickname" value="${esc(getNick())}"></div>
+        <div class="chat-row"><textarea id="q-text" name="question" rows="1" maxlength="300"></textarea>
+          <button class="chat-send" type="submit" ${api ? '' : 'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg></button></div>
+        ${api ? `<a class="chat-desk" href="${esc((window.G2_API_BASE || '').replace(/\/$/, ''))}/desk" data-l="desk"></a>` : ''}
+      </form>`;
+    document.body.appendChild(c);
+    const log = c.querySelector('#chat-log'), form = c.querySelector('#f-ask'), ta = c.querySelector('#q-text');
+    const hello = document.createElement('div'); hello.className = 'msg bot hello'; log.appendChild(hello);
+    chatLabels();
+    c.querySelector('#chat-x').onclick = closeChat;
+    log.addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) { ta.value = b.dataset.q; ta.focus(); grow(); } const pdf = e.target.closest('.pdf-one'); if (pdf) printAnswer(pdf.closest('.msg')); });
+    const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; };
+    ta.addEventListener('input', grow);
+    ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
+    form.onsubmit = e => { e.preventDefault(); const q = ta.value.trim(); if (!q || chatBusy || !D.api()) return;
+      const nick = c.querySelector('#q-nick').value.trim(); try { localStorage.setItem('g2-nick', nick); } catch {}
+      if (!nick) { addMsg('bot', `<p class="note">${esc(L('請先在上方填暱稱（小組白名單上的名字）。', 'Enter your nickname (as on the team allowlist) first.'))}</p>`); c.querySelector('#q-nick').focus(); return; }
+      addMsg('me', `<p>${esc(q)}</p>`); ta.value = ''; grow();
+      ask({ mode: 'ask', question: q, nickname: nick, filters: {}, lang: I18N.lang }, form); };
+    return c;
+  }
+  function chatLabels() {
+    const c = document.getElementById('chat'); if (!c) return;
+    const api = D.api();
+    const T2 = { only: L('只用研究資料庫回答，不補模型知識', 'Answers only from the research database'), nick: L('暱稱', 'Nickname') };
+    c.querySelectorAll('[data-l]').forEach(e => { e.textContent = t(e.dataset.l); });
+    c.querySelectorAll('[data-l2]').forEach(e => { e.textContent = T2[e.dataset.l2]; });
+    c.setAttribute('aria-label', t('nav_agent'));
+    c.querySelector('#chat-x').setAttribute('aria-label', L('關閉', 'Close'));
+    c.querySelector('#q-nick').placeholder = L('小組白名單上的暱稱', 'Nickname on the team allowlist');
+    c.querySelector('#q-text').placeholder = L('輸入問題，Enter 送出', 'Type a question, Enter to send');
+    c.querySelector('.chat-send').setAttribute('aria-label', t('submit'));
+    const sug = [L('華碩的毛利率和同業比如何？', 'How does ASUS gross margin compare with peers?'), L('宏碁和微星 2025 年在 AI PC 上做了什麼？', 'What did Acer and MSI do in AI PCs in 2025?'), L('華碩今年營收成長來自哪裡？', 'Where is ASUS revenue growth coming from this year?')];
+    c.querySelector('.hello').innerHTML = `<p>${esc(L('嗨！我是華碩 AI PC 競合研究站的研究助理。直接問問題就好，我會從問題判斷要查哪些公司與期間；資料不足時會直接說。', 'Hi! I am the research assistant of the ASUS AI PC Observatory. Just ask; I work out the companies and period from your question, and say so when the evidence is not enough.'))}</p>
+      ${api ? `<div class="chat-sug">${sug.map(q => `<button type="button" class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>` : `<p class="warn" id="agent-preview">${esc(t('preview_only'))}</p>`}`;
+  }
+  function addMsg(who, html, state) {
+    const log = document.getElementById('chat-log');
+    const m = document.createElement('div'); m.className = `msg ${who}${who === 'bot' && state ? ' agent-out' : ''}`; if (state) m.dataset.state = state; m.innerHTML = html;
+    log.appendChild(m); log.scrollTop = log.scrollHeight; return m;
+  }
+  function printAnswer(m) { document.body.classList.add('print-chat'); m.classList.add('print-me'); window.print(); setTimeout(() => { document.body.classList.remove('print-chat'); m.classList.remove('print-me'); }, 500); }
+  async function ask(body, form) {
+    if (chatBusy) return; chatBusy = true; form.querySelectorAll('button').forEach(b => b.disabled = true);
+    const out = addMsg('bot', '', 'validating');
+    const log = document.getElementById('chat-log');
+    const show = (st, extra = '') => { const l = t('st_' + st); out.dataset.state = st; const done = !!extra || ['success', 'insufficient', 'rejected', 'failed', 'rate_limited'].includes(st);
+      out.innerHTML = done ? `<span class="state">${esc(l.startsWith('st_') ? '' : l)}</span>${extra}` : `<span class="typing"><i></i><i></i><i></i></span><span class="state">${esc(l.startsWith('st_') ? t('st_generating') : l)}</span>`; log.scrollTop = log.scrollHeight; };
+    try {
+      show('validating');
+      const r = await D.agentCreate(body);
+      let st = r.status, res = r;
+      for (let i = 0; i < 90 && !['success', 'insufficient', 'rejected', 'failed', 'rate_limited'].includes(st); i++) {
+        show(st); await new Promise(z => setTimeout(z, 2000)); res = await D.agentGet(r.request_id, r.token); st = res.status;
+      }
+      show(st, renderAgentOutput(res, st));
+      const pdf = out.querySelector('#pdf'); if (pdf) { pdf.removeAttribute('id'); pdf.classList.add('pdf-one'); }
+      out.scrollIntoView({ block: 'start' });
+    } catch (e) { const code = e.body?.error || e.message; const M = { invalid_course_access: L('這個暱稱不在白名單上，請確認拼字或聯絡小組。', 'This nickname is not on the allowlist. Check the spelling or contact the team.'), nickname_required: L('請先輸入暱稱（1–40 字）。', 'Enter a nickname (1–40 characters) first.'), daily_quota: L('今天的免費資料庫額度已用完，問問 Agent 會在台北時間早上 8 點自動恢復。網站其他頁面不受影響。', 'Today\'s free database quota is used up. The agent comes back automatically at 08:00 Taipei time; the rest of the site still works.'), 'Failed to fetch': L('連不上 Agent 服務，請稍後再試。', 'Could not reach the agent service. Please try again later.') };
+      show(e.status === 429 ? 'rate_limited' : 'failed', `<p class="note">${esc(M[code] || (e.status === 429 ? L('提問次數已達上限，請稍後再試。', 'Question limit reached. Please try again later.') : code))}</p>`); }
+    finally { chatBusy = false; form.querySelectorAll('button').forEach(b => b.disabled = !D.api()); }
+  }
+  function openChat() {
+    const c = chatEl(); chatLabels(); c.hidden = false; document.body.classList.add('chat-open');
+    const fab = document.getElementById('fab'); if (fab) fab.setAttribute('aria-expanded', 'true');
+    const nick = c.querySelector('#q-nick'); (nick.value ? c.querySelector('#q-text') : nick).focus({ preventScroll: true });
+  }
+  function closeChat() {
+    const c = document.getElementById('chat'); if (c) c.hidden = true; document.body.classList.remove('chat-open');
+    const fab = document.getElementById('fab'); if (fab) { fab.setAttribute('aria-expanded', 'false'); fab.focus({ preventScroll: true }); }
+    if (/^#\/?agent/.test(location.hash)) history.replaceState(null, '', '#/home');
   }
   // Renders the Worker's run shape: output.{program_answer | direct_answer, observations, frameworks, history_vs_current,
   // asus_implications, alternatives, gaps} and manifest.items (everything sent to the model, numbered for [n] refs).
@@ -1304,7 +1357,7 @@
   }
 
   // ---------------- router ----------------
-  const PAGES = { home, intel, research, market, agent };
+  const PAGES = { home, intel, research, market };
   // One render at a time: a click while a page is still loading (slow API) waits and then renders the latest hash,
   // instead of two renders racing over <main> (which showed "Cannot set properties of null").
   let routing = false, rerun = false;
@@ -1322,6 +1375,7 @@
     const [k0, sub] = k.split('/'); state.rsub = k0 === 'research' ? (sub || null) : (k0 === 'home' || !k0) && FACETS.some(f => f[0] === hp.get('f')) ? hp.get('f') : null; state.markers = null;
     if ((k0 === 'home' || !k0) && /^[a-z_0-9]+$/.test(hp.get('metric') || '')) state.metric = hp.get('metric');
     const page = PAGES[k0] ? k0 : 'home';
+    if (k0 === 'agent') setTimeout(openChat, 0); // old links to #/agent open the chat window over home
     renderNav(page);
     try { await PAGES[page](); } catch (e) { console.error(e); main.innerHTML = `<p class="warn">${esc(e.message)}</p>`; }
     main.dataset.page = page;
@@ -1338,8 +1392,9 @@
       <span class="hint">${L2('左右滑動或按 ← → 切換頁面', 'Swipe or press ← → to switch pages')}</span>
       ${N ? `<button type="button" class="n" data-go="${N[0]}"><small>NEXT · 0${i + 2} →</small>${esc(t(N[1]))}</button>` : '<span></span>'}</nav>`);
     let fab = document.getElementById('fab');
-    if (!fab) { fab = document.createElement('a'); fab.id = 'fab'; fab.className = 'fab noprint'; fab.href = '#/agent'; fab.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5v3"/><circle cx="12" cy="2.5" r="1" fill="currentColor"/><rect x="4" y="6" width="16" height="12" rx="4"/><circle cx="9" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M9.5 15.5h5"/><path d="M2 11v3M22 11v3"/><path d="M9 18v2.5h6V18"/></svg>'; document.body.appendChild(fab); }
-    fab.setAttribute('aria-label', t('nav_agent')); fab.title = t('nav_agent'); fab.hidden = page === 'agent';
+    if (!fab) { fab = document.createElement('button'); fab.type = 'button'; fab.id = 'fab'; fab.className = 'fab noprint'; fab.setAttribute('aria-controls', 'chat'); fab.setAttribute('aria-expanded', 'false'); fab.innerHTML = ROBOT;
+      fab.onclick = () => (document.body.classList.contains('chat-open') ? closeChat() : openChat()); document.body.appendChild(fab); }
+    fab.setAttribute('aria-label', t('nav_agent')); fab.title = t('nav_agent'); chatLabels();
   }
   const goRel = d => { const i = NAV.findIndex(n => n[0] === main.dataset.page); const n = NAV[i + d]; if (i >= 0 && n) location.hash = '#/' + n[0]; };
   window.addEventListener('keydown', e => {
@@ -1350,8 +1405,9 @@
   let tx0 = null, ty0 = 0;
   main.addEventListener('touchstart', e => { const el = e.target.closest('.team-row,.scroll,.chart,.stock-row,table,.seg,video'); tx0 = el ? null : e.touches[0].clientX; ty0 = e.touches[0].clientY; }, { passive: true });
   main.addEventListener('touchend', e => { if (tx0 == null || document.body.classList.contains('hf-open')) return; const dx = e.changedTouches[0].clientX - tx0, dy = e.changedTouches[0].clientY - ty0; tx0 = null; if (Math.abs(dx) > 90 && Math.abs(dx) > 2.2 * Math.abs(dy)) goRel(dx < 0 ? 1 : -1); }, { passive: true });
+  document.addEventListener('click', e => { const a = e.target.closest('[data-chat]'); if (a) { e.preventDefault(); openChat(); } });
   window.addEventListener('hashchange', route);
-  window.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('hf-open')) location.hash = '#/home'; });
+  window.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (document.body.classList.contains('chat-open')) { closeChat(); return; } if (document.body.classList.contains('hf-open')) location.hash = '#/home'; });
   D.index().then(async idx => { IDX = idx; for (const p of idx.participants) PNAME[p.id] = p; await loadTies(); I18N.set(I18N.lang); route(); })
     .catch(e => { main.innerHTML = `<p class="warn">${esc(e.message)}</p>`; });
 })();
