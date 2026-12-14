@@ -1265,7 +1265,7 @@
         }
         show(st, renderAgentOutput(res, st));
         const pdf = out.querySelector('#pdf'); if (pdf) pdf.onclick = () => window.print();
-      } catch (e) { const code = e.body?.error || e.message; const M = { invalid_course_access: L('暱稱不在白名單上，請確認拼字或聯絡小組。', 'This nickname is not on the allowlist. Check the spelling or contact the team.'), nickname_required: L('請先輸入暱稱（1–40 字）。', 'Enter a nickname (1–40 characters) first.') };
+      } catch (e) { const code = e.body?.error || e.message; const M = { invalid_course_access: L('暱稱不在白名單上，請確認拼字或聯絡小組。', 'This nickname is not on the allowlist. Check the spelling or contact the team.'), nickname_required: L('請先輸入暱稱（1–40 字）。', 'Enter a nickname (1–40 characters) first.'), daily_quota: L('今天的免費資料庫額度已用完，問問 Agent 會在台北時間早上 8 點自動恢復。網站其他頁面不受影響。', 'Today\'s free database quota is used up. The agent comes back automatically at 08:00 Taipei time; the rest of the site still works.') };
         show(e.status === 429 ? 'rate_limited' : 'failed', `<p class="note">${esc(M[code] || code)}</p>`); }
       finally { busy = false; form.querySelectorAll('button').forEach(b => b.disabled = false); }
     }
