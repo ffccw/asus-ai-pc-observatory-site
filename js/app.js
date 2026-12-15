@@ -50,7 +50,7 @@
     th.setAttribute('aria-label', I18N.lang === 'en' ? 'Switch light/dark theme' : '切換深淺色');
     document.getElementById('lang').setAttribute('aria-label', I18N.lang === 'en' ? 'Switch to Chinese' : 'Switch to English');
     voiceBtn();
-    document.getElementById('foot').innerHTML = `<p>${I18N.lang === 'en' ? 'Advisors · <b>Prof. Shihmin Lo</b> &amp; <b>Prof. Katie Mei</b>' : '指導教授　<b>駱世民</b> 教授、<b>梅筱珍</b> 教授'}</p><p>CDPS-EMI ${I18N.lang === 'en' ? 'Group 2' : '第 2 組'}${IDX ? ` · ${t('data_through')} ${esc(IDX.as_of)} · ${t('updated')} ${esc(IDX.generated_at.slice(0, 16).replace('T', ' '))} UTC` : ''}</p>`;
+    document.getElementById('foot').innerHTML = `<p>${I18N.lang === 'en' ? 'Advisors · <b>Prof. Shihmin Lo</b> &amp; <b>Prof. Katie Mei</b>' : '指導教授　<b>駱世民</b> 教授、<b>梅筱珍</b> 教授'}</p><p>CDPS-EMI ${I18N.lang === 'en' ? 'Group 2' : '第 2 組'}${IDX ? ` · ${siteUpd()} · ${t('data_through')} ${esc(IDX.as_of)}` : ''}</p><p>${t('update_slots')}</p>`;
   }
   document.addEventListener('click', e => {
     const g = e.target.closest('[data-go]'); if (g) { location.hash = '#/' + g.dataset.go; }
@@ -66,7 +66,7 @@
     const b = document.getElementById('voice'); if (!b) return;
     const on = !!(VOICE.s && !VOICE.s.paused), en = I18N.lang === 'en';
     b.hidden = !canSpeak();
-    b.textContent = on ? (en ? '⏸ Pause' : '⏸ 暫停') : (en ? '▶ Listen' : '▶ 語音導覽');
+    b.innerHTML = (on ? '⏸' : '▶') + '<span class="vlab"> ' + (on ? (en ? 'Pause' : '暫停') : (en ? 'Listen' : '語音導覽')) + '</span>';
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
     b.setAttribute('aria-label', en ? 'Audio narration of this page' : '語音導覽：朗讀這一頁');
     b.classList.toggle('on', on);
@@ -113,6 +113,15 @@
     VOICE.s = { text, off: 0, lang: I18N.lang === 'en' ? 'en-US' : 'zh-TW', paused: false }; voiceNext();
   };
   document.getElementById('lang').onclick = () => { I18N.set(I18N.lang === 'en' ? 'zh' : 'en'); route(); };
+  { // back to top (Owner 12/15): shows after one screen of scrolling
+    const t = document.getElementById('totop');
+    if (t) {
+      const upd = () => { t.classList.toggle('show', window.scrollY > window.innerHeight * 0.8); t.setAttribute('aria-label', I18N.lang === 'en' ? 'Back to top' : '回到頂端'); };
+      window.addEventListener('scroll', upd, { passive: true });
+      t.onclick = () => { window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); document.getElementById('main')?.focus({ preventScroll: true }); };
+      upd();
+    }
+  }
   document.getElementById('theme').onclick = () => { const n = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; try { localStorage.setItem('g2-theme', n); } catch {} route(); };
 
   // EN mode: text built from shared templates can still carry full-width punctuation (（）：、；，).
@@ -131,12 +140,13 @@
   new MutationObserver(ms => { if (I18N.lang !== 'en') return; for (const m of ms) for (const n of m.addedNodes) normText(n.nodeType === 3 ? n.parentNode : n); }).observe(document.body, { childList: true, subtree: true });
 
   // ---------------- evidence drawer ----------------
+  const norm = x => String(x || '').toLowerCase().replace(/[\s\p{P}]+/gu, '');
   function evidenceHtml(refs) {
     if (!refs.length) return `<p class="note">${t('unknown')}</p>`;
     return refs.map(r => `<div class="src">
       <div><b>${escRaw(r.title || r.source_id)}</b></div>
       <div class="d">${esc(r.publisher || '')}${r.published_date_tpe ? ' · ' + esc(r.published_date_tpe) : ''}${r.content_level ? ` · <span class="badge">${esc(lbl(r.content_level))}</span>` : ''}</div>
-      ${r.exact_excerpt ? `<q lang="${/[一-鿿]/.test(r.exact_excerpt) ? 'zh-Hant' : 'en'}">${escRaw(r.exact_excerpt)}</q>${r.excerpt_verified === 0 ? `<div class="note">${I18N.lang === 'en' ? 'Excerpt failed the automatic match check; for reference only.' : '摘錄未通過程式比對，僅供參考'}</div>` : ''}` : `<div class="note">${I18N.lang === 'en' ? 'Title/structured-record level only; no verbatim excerpt.' : '僅有標題或結構化紀錄層級，沒有原文摘錄。'}</div>`}
+      ${r.exact_excerpt && norm(r.exact_excerpt) === norm(r.title) ? '' : r.exact_excerpt ? `<q lang="${/[一-鿿]/.test(r.exact_excerpt) ? 'zh-Hant' : 'en'}">${escRaw(r.exact_excerpt)}</q>${r.excerpt_verified === 0 ? `<div class="note">${I18N.lang === 'en' ? 'Excerpt failed the automatic match check; for reference only.' : '摘錄未通過程式比對，僅供參考'}</div>` : ''}` : `<div class="note">${I18N.lang === 'en' ? 'Title/structured-record level only; no verbatim excerpt.' : '僅有標題或結構化紀錄層級，沒有原文摘錄。'}</div>`}
       ${r.url ? `<a class="link" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${I18N.lang === 'en' ? 'Open source' : '開啟來源'}</a>` : ''}
     </div>`).join('');
   }
@@ -161,7 +171,9 @@
       ${evidenceHtml(refs)}</details></div>`;
   }
   function panel(id, title, metaHtml, body) { return `<section class="panel" id="${id}" aria-labelledby="${id}-h"><h3 id="${id}-h">${esc(title)}</h3><div class="meta">${metaHtml}</div>${body}</section>`; }
-  const metaLine = ({ range, unit, scope, env }) => [range && `${t('range')}${col()}${esc(range)}`, unit && `${t('unit')}${col()}${esc(unit)}`, env && `${t('updated')}${col()}${esc(IDX.generated_at.slice(0, 10))}`].filter(Boolean).map(s => `<span>${s}</span>`).join('');
+  // Site update = the scheduled slot (08:17 / 19:23 Taipei) this build belongs to (Owner 12/15).
+  function siteUpd() { const v = IDX.site_slot || (IDX.generated_at ? new Date(Date.parse(IDX.generated_at) + 8 * 36e5).toISOString().slice(0, 16).replace('T', ' ') : ''); return v ? `${t('site_updated')} ${esc(v.slice(5).replace('-', '/'))}` : ''; }
+  const metaLine = ({ range, unit, scope, env }) => [range && `${t('range')}${col()}${esc(range)}`, unit && `${t('unit')}${col()}${esc(unit)}`, env && siteUpd()].filter(Boolean).map(s => `<span>${s}</span>`).join('');
   function collected(from, to, cov) {
     const months = new Set((cov?.records?.sources_by_month || []).map(r => r.month));
     for (let m = from.slice(0, 7); m <= to.slice(0, 7); m = addDays(monthEnd(m), 1).slice(0, 7)) if (months.has(m)) return true;
@@ -191,7 +203,7 @@
     ],
     ai: [
       ['AI 協助環節', 'Where AI helps', '每日新聞分流、月報結構化初稿、問問 Agent（只用研究資料庫回答），以及網站開發協作。模型使用專案自己申請的免費 Gemini 金鑰，與正式環境金鑰隔離。', 'Daily news triage, structured monthly report drafts, the Ask agent (answers only from the research database), and help building the site. Models run on the project\'s own free Gemini keys, isolated from any production keys.'],
-      ['程式檢核與人工核准', 'Program checks and approval', '區分來源事實、公司說法與研究推論；數字一律由程式計算並附來源；月報經負責人核准才公開，研究事件的人工審核進度顯示在上方「資料狀態」。', 'Sourced facts, company claims and research inference are kept apart; every figure is computed by the program with its source; reports go public only after owner approval, and review progress is shown under Data status above.'],
+      ['程式檢核與人工核准', 'Program checks and approval', '區分來源事實、公司說法與研究推論；數字一律由程式計算並附來源；月報經負責人核准才公開，研究事件的來源比對與確認狀態顯示在上方「資料狀態」。', 'Sourced facts, company claims and research inference are kept apart; every figure is computed by the program with its source; reports go public only after owner approval, and the source-check and confirmation status of events is shown under Data status above.'],
       ['已知限制', 'Known limits', '媒體來源多以標題與摘要為主；集團合併營收不等於 AI PC 業績；本站協助發現與查核策略問題，不取代管理者決策。', 'Media sources are mostly headlines and summaries; consolidated revenue is not AI PC results; the site helps find and check strategic questions and does not replace management judgement.']
     ]
   };
@@ -232,17 +244,17 @@
     // Honest counts: what is actually used and how far it is checked, not just how much was collected.
     const LL = (zh, en) => (I18N.lang === 'en' ? en : zh);
     const cited = new Set(ev.records.flatMap(e => e.source_ids || [])).size;
-    const nRev = ev.records.filter(e => ['reviewed', 'accepted', 'approved'].includes(e.review_status)).length;
-    const nAi = ev.records.filter(e => e.origin === 'role1_v2' && !['reviewed', 'accepted', 'approved'].includes(e.review_status)).length;
+    const nRev = ev.records.filter(e => ['reviewed', 'accepted', 'approved', 'verified'].includes(e.review_status)).length;
+    const nAi = ev.records.filter(e => e.origin === 'role1_v2' && !['reviewed', 'accepted', 'approved', 'verified'].includes(e.review_status)).length;
     const nHist = ev.records.length - nRev - nAi;
     const nStock = cov.records.metrics.filter(r => r.metric_id === 'stock_close').reduce((s, r) => s + r.n, 0);
     const nFin = cov.records.metrics.reduce((s, r) => s + r.n, 0) - nStock;
     // Home = the executive dashboard (Owner 12/10), then data status and the team video.
     const extras = `
-      <section class="sec">${secHd(t('data_status'), 'Data Status', `<span class="meta">${t('data_through')} ${esc(IDX.as_of)}</span>`)}
+      <section class="sec">${secHd(t('data_status'), 'Data Status', `<span class="meta">${siteUpd()} · ${t('data_through')} ${esc(IDX.as_of)}</span>`)}
         <div class="grid3">
           <div class="stat"><b>${cited}</b>${LL('已被事件引用的來源', 'Sources cited by events')}<span class="k-s">${LL(`共收集 ${nSrc} 筆`, `of ${nSrc} collected`)}</span></div>
-          <div class="stat"><b>${ev.records.length}</b>${LL('研究事件', 'Research events')}<span class="k-s">${LL(`已人工審核 ${nRev} · 歷史整理待審 ${nHist} · AI 抽取待審 ${nAi}`, `human-reviewed ${nRev} · curated, pending ${nHist} · AI-extracted, pending ${nAi}`)}</span></div>
+          <div class="stat"><b>${ev.records.length}</b>${LL('研究事件', 'Research events')}<span class="k-s">${LL(`歷史整理 ${nHist} · AI 新聞抽取 ${nAi} · 引文皆與原文逐字比對${nRev ? ` · 人工抽審進行中，研究員已確認 ${nRev} 則` : '，分類待研究員確認'}`, `curated ${nHist} · AI-extracted ${nAi} · every quote matched word-for-word to its source${nRev ? ` · human spot-check in progress, ${nRev} confirmed by researchers` : '; labels await researcher confirmation'}`)}</span></div>
           <div class="stat"><b>${nFin}</b>${LL('營收、毛利與匯率數據', 'Revenue, margin and FX data points')}<span class="k-s">${LL(`另有每日股價 ${nStock} 筆`, `plus ${nStock} daily stock closes`)}</span></div></div>
         <p class="note method">${t('sample_note')}</p></section>
       ${aboutOutro(LL)}`;
@@ -315,7 +327,7 @@
       const a = pts.at(-1), b = pts.at(-2);
       return { id: STK[i], sym: String(r.metric_definition || '').split(/\s/)[0], close: a.value, chg: (a.value / b.value - 1) * 100, day: a.period_end, unit: r.unit };
     }).filter(Boolean);
-    main.innerHTML = `<section class="sec"><div class="page-hd"><h1>${t('nav_intel')} <span class="dot">·</span> ${esc(IDX.as_of)}</h1><p class="meta">${t('data_through')} ${esc(IDX.as_of)} · ${t('updated')} ${esc(IDX.generated_at.slice(0, 16).replace('T', ' '))} UTC</p></div>
+    main.innerHTML = `<section class="sec"><div class="page-hd"><h1>${t('nav_intel')} <span class="dot">·</span> ${esc(IDX.as_of)}</h1><p class="meta">${t('data_through')} ${esc(IDX.as_of)} · ${siteUpd()}</p></div>
       ${stk.length ? `${secHd(LL('追蹤企業股價', 'Tracked share prices'), LL('收盤價，不代表 PC 業務', 'closing price, not PC business'))}<div class="stock-row">${stk.map(x => `<div class="stock"><div class="stock-n"><b>${esc(pname(x.id))}</b><span>${esc(x.sym)}</span></div><div class="stock-p"><strong>${fmtN(x.close, 2)}</strong><span class="${x.chg > 0 ? 'up' : x.chg < 0 ? 'down' : ''}">${x.chg > 0 ? '+' : ''}${x.chg.toFixed(2)}%</span></div><div class="stock-d">${LL('收盤日', 'Close')}${col()}${esc(x.day)}</div></div>`).join('')}</div>` : ''}
       <div class="panel noprint intel-f">
         ${seg('level', LEVELS.map(x => [x[0], x[1]]), level, LL('和華碩多近', 'How close to ASUS'))}
@@ -1259,7 +1271,7 @@
       series: series.map((s, si) => ({ name: (s.participant_id ? pname(s.participant_id) : (I18N.lang === 'en' ? 'market' : '市場')), type: 'line', showSymbol: m !== 'stock_close' && !m.startsWith('fx'), connectNulls: false, yAxisIndex: Math.max(0, units.indexOf(s.unit)), data: s.points.map(p => [p.period_end, p.value]),
         ...(si === 0 && target === '#r-b06' && state.rsub === 'value' && state.markers?.length ? { markLine: { symbol: 'none', silent: false, label: { show: true, formatter: p => p.data.short, color: C.css('--mute'), fontSize: 10, rotate: 0 }, lineStyle: { color: C.css('--violet'), type: 'dashed', width: 1 },
           tooltip: { formatter: p => esc(p.data.full) }, data: state.markers.map(c => ({ xAxis: c.date, short: c.parts_dimension, full: `${c.date} ${clean(c.current_state)}` })) } } : {}) })) });
-    if (state.rsub === 'value' && state.markers?.length) el.insertAdjacentHTML('beforeend', `<p class="note method">${I18N.lang === 'en' ? 'Dashed purple lines mark dated game turning points (P/A/R/T/S). Co-occurrence is context, not causation.' : '紫色虛線標示有日期的賽局轉折（P/A/R/T/S）；同時出現只是脈絡，不代表因果。'}</p>`);
+    if (state.rsub === 'value' && state.markers?.length) el.insertAdjacentHTML('beforeend', `<p class="note method">${I18N.lang === 'en' ? 'Dashed lines mark dated game turning points (PARTS): P = Players, A = Added value, R = Rules, T = Tactics, S = Scope. Hover or tap a line for the event. Co-occurrence is context, not causation.' : '虛線標示有日期的賽局轉折（PARTS 賽局理論）：P＝參與者、A＝附加價值、R＝規則、T＝戰術、S＝範圍。滑過或點虛線可看是什麼事件；同時出現只是脈絡，不代表因果。'}</p>`);
   }
 
   // B07 PESTEL
@@ -1314,20 +1326,20 @@
         <div class="chat-nick"><label for="q-nick" data-l2="nick"></label><input id="q-nick" name="nickname" maxlength="40" autocomplete="nickname" value="${esc(getNick())}"></div>
         <div class="chat-row"><textarea id="q-text" name="question" rows="1" maxlength="300"></textarea>
           <button class="chat-send" type="submit" ${api ? '' : 'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg></button></div>
-        ${api ? `<a class="chat-desk" href="${esc((window.G2_API_BASE || '').replace(/\/$/, ''))}/desk" data-l="desk"></a>` : ''}
+        ${api ? `<span class="chat-log-note" data-l2="lognote"></span>` : ''}
       </form>`;
     document.body.appendChild(c);
     const log = c.querySelector('#chat-log'), form = c.querySelector('#f-ask'), ta = c.querySelector('#q-text');
     const hello = document.createElement('div'); hello.className = 'msg bot hello'; log.appendChild(hello);
     chatLabels();
     c.querySelector('#chat-x').onclick = closeChat;
-    log.addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) { ta.value = b.dataset.q; ta.focus(); grow(); } const pdf = e.target.closest('.pdf-one'); if (pdf) printAnswer(pdf.closest('.msg')); });
+    log.addEventListener('click', e => { const ae = e.target.closest('[data-ae]'); if (ae) { e.preventDefault(); const li = document.getElementById(ae.dataset.ae); if (li) { li.scrollIntoView({ behavior: 'smooth', block: 'center' }); li.classList.add('flash'); setTimeout(() => li.classList.remove('flash'), 1200); } return; } const b = e.target.closest('[data-q]'); if (b) { ta.value = b.dataset.q; ta.focus(); grow(); } });
     const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; };
     ta.addEventListener('input', grow);
     ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
     form.onsubmit = e => { e.preventDefault(); const q = ta.value.trim(); if (!q || chatBusy || !D.api()) return;
       const nick = c.querySelector('#q-nick').value.trim(); try { localStorage.setItem('g2-nick', nick); } catch {}
-      if (!nick) { addMsg('bot', `<p class="note">${esc(L('請先在上方填暱稱（小組白名單上的名字）。', 'Enter your nickname (as on the team allowlist) first.'))}</p>`); c.querySelector('#q-nick').focus(); return; }
+      if (!nick) { addMsg('bot', `<p class="note">${esc(L('請先在上方填暱稱（Moodle 白名單上的名字）。', 'Enter your nickname (as on the Moodle allowlist) first.'))}</p>`); c.querySelector('#q-nick').focus(); return; }
       addMsg('me', `<p>${esc(q)}</p>`); ta.value = ''; grow();
       ask({ mode: 'ask', question: q, nickname: nick, filters: {}, lang: I18N.lang }, form); };
     return c;
@@ -1335,12 +1347,13 @@
   function chatLabels() {
     const c = document.getElementById('chat'); if (!c) return;
     const api = D.api();
-    const T2 = { only: L('只用研究資料庫回答，不補模型知識', 'Answers only from the research database'), nick: L('暱稱', 'Nickname') };
+    const T2 = { only: L('只用研究資料庫回答，不補模型知識', 'Answers only from the research database'), nick: L('暱稱', 'Nickname'), lognote: L('提問會連同暱稱記錄，供小組檢視。', 'Questions are logged with your nickname for the team.') };
     c.querySelectorAll('[data-l]').forEach(e => { e.textContent = t(e.dataset.l); });
     c.querySelectorAll('[data-l2]').forEach(e => { e.textContent = T2[e.dataset.l2]; });
     c.setAttribute('aria-label', t('nav_agent'));
     c.querySelector('#chat-x').setAttribute('aria-label', L('關閉', 'Close'));
-    c.querySelector('#q-nick').placeholder = L('小組白名單上的暱稱', 'Nickname on the team allowlist');
+    c.querySelector('#q-nick').placeholder = L('Moodle 白名單上的暱稱', 'Nickname on the Moodle allowlist');
+    c.querySelector('.chat-nick').title = L('提問紀錄（暱稱、問題、回答）會保存在研究站後台，供小組檢視。', 'Questions are logged with your nickname and the answer for the team to review.');
     c.querySelector('#q-text').placeholder = L('輸入問題，Enter 送出', 'Type a question, Enter to send');
     c.querySelector('.chat-send').setAttribute('aria-label', t('submit'));
     const sug = [L('華碩的毛利率和同業比如何？', 'How does ASUS gross margin compare with peers?'), L('宏碁和微星 2025 年在 AI PC 上做了什麼？', 'What did Acer and MSI do in AI PCs in 2025?'), L('華碩今年營收成長來自哪裡？', 'Where is ASUS revenue growth coming from this year?')];
@@ -1352,7 +1365,6 @@
     const m = document.createElement('div'); m.className = `msg ${who}${who === 'bot' && state ? ' agent-out' : ''}`; if (state) m.dataset.state = state; m.innerHTML = html;
     log.appendChild(m); log.scrollTop = log.scrollHeight; return m;
   }
-  function printAnswer(m) { document.body.classList.add('print-chat'); m.classList.add('print-me'); window.print(); setTimeout(() => { document.body.classList.remove('print-chat'); m.classList.remove('print-me'); }, 500); }
   async function ask(body, form) {
     if (chatBusy) return; chatBusy = true; form.querySelectorAll('button').forEach(b => b.disabled = true);
     const out = addMsg('bot', '', 'validating');
@@ -1367,9 +1379,8 @@
         show(st); await new Promise(z => setTimeout(z, 2000)); res = await D.agentGet(r.request_id, r.token); st = res.status;
       }
       show(st, renderAgentOutput(res, st));
-      const pdf = out.querySelector('#pdf'); if (pdf) { pdf.removeAttribute('id'); pdf.classList.add('pdf-one'); }
       out.scrollIntoView({ block: 'start' });
-    } catch (e) { const code = e.body?.error || e.message; const M = { invalid_course_access: L('這個暱稱不在白名單上，請確認拼字或聯絡小組。', 'This nickname is not on the allowlist. Check the spelling or contact the team.'), nickname_required: L('請先輸入暱稱（1–40 字）。', 'Enter a nickname (1–40 characters) first.'), daily_quota: L('今天的免費資料庫額度已用完，問問 Agent 會在台北時間早上 8 點自動恢復。網站其他頁面不受影響。', 'Today\'s free database quota is used up. The agent comes back automatically at 08:00 Taipei time; the rest of the site still works.'), 'Failed to fetch': L('連不上 Agent 服務，請稍後再試。', 'Could not reach the agent service. Please try again later.') };
+    } catch (e) { const code = e.body?.error || e.message; const M = { invalid_course_access: L('這個暱稱不在 Moodle 白名單上，請確認拼字或聯絡小組。', 'This nickname is not on the allowlist. Check the spelling or contact the team.'), nickname_required: L('請先輸入暱稱（1–40 字）。', 'Enter a nickname (1–40 characters) first.'), daily_quota: L('今天的免費資料庫額度已用完，問問 Agent 會在台北時間早上 8 點自動恢復。網站其他頁面不受影響。', 'Today\'s free database quota is used up. The agent comes back automatically at 08:00 Taipei time; the rest of the site still works.'), 'Failed to fetch': L('連不上 Agent 服務，請稍後再試。', 'Could not reach the agent service. Please try again later.') };
       show(e.status === 429 ? 'rate_limited' : 'failed', `<p class="note">${esc(M[code] || (e.status === 429 ? L('提問次數已達上限，請稍後再試。', 'Question limit reached. Please try again later.') : code))}</p>`); }
     finally { chatBusy = false; form.querySelectorAll('button').forEach(b => b.disabled = !D.api()); }
   }
@@ -1391,25 +1402,28 @@
     if (why && !o) return `<p class="note">${esc(why)}</p>${m.items?.length ? `<p class="meta">${L(`已取出 ${m.items.length} 則資料，但未送出結果。`, `${m.items.length} items were retrieved but no result was produced.`)}</p>` : ''}`;
     if (!o && !m.items) return res?.reason ? `<p class="note">${esc(res.reason)}</p>` : '';
     const en = I18N.lang === 'en', tx = x => esc(en ? x.text_en || x.text_zh : x.text_zh || x.text_en || '');
-    const refs = ns => (ns || []).length ? ` <span class="refs">[${ns.map(n => `<a href="#ae${n}">${n}</a>`).join(', ')}]</span>` : '';
+    // [n] jumps to source n of THIS answer inside the chat (ids are per answer; a plain #aeN hash would route the page)
+    const pre = 'ae' + Math.random().toString(36).slice(2, 7) + '-';
+    const refs = ns => (ns || []).length ? ` <span class="refs">[${ns.map(n => `<a href="#" data-ae="${pre}${n}">${n}</a>`).join(', ')}]</span>` : '';
     const list = (title, arr, f) => arr?.length ? `<section><h4>${esc(title)}</h4><ul>${arr.map(f).join('')}</ul></section>` : '';
     const parts = [];
     const cutoff = m.cutoff || m.cutoff_day;
-    if (cutoff) parts.push(`<p class="meta">${t('cutoff')}${col()}${esc(cutoff)}${m.window ? ` · ${esc(m.window.from || '')} – ${esc(m.window.to || '')}` : ''}</p>`);
-    if (o?.program_answer) { const pa = o.program_answer; parts.push(`<section><h4>${L('程式查得的數字', 'Verified figures')}</h4><p>${esc(en ? pa.text_en : pa.text_zh)}</p>${(pa.figures || []).length ? `<ul>${pa.figures.map(f => `<li>${esc(pname(f.participant_id))} · ${esc(f.period_start)}–${esc(f.period_end)} · ${esc(f.value)} ${esc(f.unit)}${f.yoy_pct !== undefined ? ` · ${esc(L('年增', 'YoY'))} ${esc((f.yoy_pct > 0 ? '+' : '') + f.yoy_pct)}%` : ''}</li>`).join('')}</ul>` : ''}</section>`); }
+    const tpeT = v => { const d = Date.parse(v); return String(v).length > 10 && d ? new Date(d + 8 * 36e5).toISOString().slice(0, 16).replace('T', ' ') : String(v); };
+    if (cutoff) parts.push(`<p class="meta">${t('cutoff')}${col()}${esc(tpeT(cutoff))}${m.window ? ` · ${L('查詢期間', 'Window')} ${esc(String(m.window.from || '').slice(0, 10))} – ${esc(String(m.window.to || '').slice(0, 10))}` : ''}</p>`);
+    if (o?.program_answer) { const pa = o.program_answer; const cmp = pa.comparison || []; parts.push(`<section><h4>${cmp.length ? L('和同業比較（程式計算）', 'Compared with peers (program-computed)') : L('程式查得的數字', 'Verified figures')}</h4>${cmp.length ? cmp.map(c => `<p class="cmp"><b>${esc(en ? c.en : c.zh)}</b></p>`).join('') + `<h4>${L('各家數字', 'Figures')}</h4>` : `<p>${esc(en ? pa.text_en : pa.text_zh)}</p>`}${(pa.figures || []).length ? `<ul>${pa.figures.map(f => `<li>${esc(pname(f.participant_id))} · ${esc(f.period_start)}–${esc(f.period_end)} · ${esc(f.value)} ${esc(f.unit)}${f.yoy_pct !== undefined ? ` · ${esc(L('年增', 'YoY'))} ${esc((f.yoy_pct > 0 ? '+' : '') + f.yoy_pct)}%` : ''}</li>`).join('')}</ul>` : ''}</section>`); }
     if (o?.direct_answer) {
       parts.push(`<section><h4>${L('回答', 'Answer')}</h4><p class="answer ${esc(o.direct_answer.status)}">${tx(o.direct_answer)}${refs(o.direct_answer.refs)}</p></section>`);
       parts.push(list(L('有據觀察', 'Evidence-backed observations'), o.observations, x => `<li>${tx(x)}${refs(x.refs)}${(x.excerpts || []).map(e => `<blockquote>[${e.n}]「${esc(e.excerpt)}」</blockquote>`).join('')}</li>`));
       parts.push(list(L('適用框架', 'Frameworks'), o.frameworks, x => `<li><b>${esc(x.framework)}</b> ${tx(x)}${refs(x.refs)}</li>`));
       parts.push(list(L('歷史與當期差異', 'History vs current'), o.history_vs_current, x => `<li>${tx(x)}${refs([...(x.before_refs || []), ...(x.after_refs || [])])}</li>`));
       parts.push(list(L('對華碩可能意涵（推論）', 'Possible implications for ASUS (inference)'), o.asus_implications, x => `<li>${tx(x)}${refs(x.refs)}</li>`));
-      parts.push(list(L('替代解釋', 'Alternative explanations'), o.alternatives, x => `<li>${tx(x)}</li>`));
+      parts.push(list(L('替代解釋', 'Alternative explanations'), (o.alternatives || []).filter(x => !/^(無|没有|沒有|none|n\/a|no other)/i.test(String(x.text_zh || x.text_en || '').trim())), x => `<li>${tx(x)}</li>`));
     }
     const gaps = [...(o?.gaps || []).map(g => en ? g.text_en || g.text_zh : g.text_zh), ...(m.gaps || []), ...(res.dropped?.length ? [L(`模型輸出中有 ${res.dropped.length} 項未通過驗證，未顯示。`, `${res.dropped.length} model item(s) failed validation and are not shown.`)] : [])].filter(Boolean);
     parts.push(list(L('缺口與限制', 'Gaps and limits'), gaps, g => `<li>${esc(g)}</li>`));
     const items = m.items || [];
-    if (items.length) parts.push(`<section><h4>${t('source_list')}（${items.length}）</h4><ol class="agent-src">${items.map(i => `<li id="ae${i.n}" value="${i.n}">${esc(i.date || '')} · ${esc(i.publisher || '')} · ${i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title || i.url)}</a>` : esc(i.title || '')}${(() => { const ex = i.excerpt || (i.excerpts || []).map(e => typeof e === 'string' ? e : e?.text || e?.excerpt).filter(Boolean)[0] || i.summary; return ex ? `<div class="d">「${esc(String(ex).slice(0, 240))}」</div>` : ''; })()}</li>`).join('')}</ol></section>`);
-    if (['success', 'insufficient'].includes(st)) parts.push(`<p class="noprint"><button class="chip" id="pdf" type="button">${t('pdf')}</button></p>`);
+    if (items.length) parts.push(`<section><h4>${t('source_list')}（${items.length}）</h4><ol class="agent-src">${items.map(i => `<li id="${pre}${i.n}" value="${i.n}">${esc(i.date || '')} · ${esc(i.publisher || '')} · ${(() => { const tt = /^https?:\/\//.test(String(i.title || '')) || !i.title ? L('原文連結', 'Original') : i.title; return i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(tt)}</a>` : esc(tt); })()}${(() => { const ex = i.excerpt || (i.excerpts || []).map(e => typeof e === 'string' ? e : e?.text || e?.excerpt).filter(Boolean)[0] || i.summary; const ext = String(ex || '').replace(/&(?:amp;)?nbsp;/g, ' ').replace(/\s+/g, ' ').trim(); return ext && ext !== String(i.title || '').trim() ? `<div class="d">「${esc(ext.slice(0, 240))}」</div>` : ''; })()}</li>`).join('')}</ol></section>`);
+    // No PDF button: on phones the browser printed the page under the chat, not the answer (Owner 12/15).
     return parts.join('');
   }
 
