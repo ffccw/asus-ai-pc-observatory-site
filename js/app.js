@@ -600,27 +600,47 @@
     const gm = commonLatest(gmEnv, PEERS);
     if (gm) cards.push({ k: 'value', m: 'gross_margin_pct', q: L('獲利能力', 'Profitability'), big: `${fmtN(gm.v.asus)}%`, sub: L(`毛利率 · ${gm.period}，較上季 ${sgn(gm.pv.asus == null ? null : gm.v.asus - gm.pv.asus)} 個百分點`, `Gross margin · ${gm.period}, ${sgn(gm.pv.asus == null ? null : gm.v.asus - gm.pv.asus)} pt vs prior quarter`), cmp: `${peerLine(gm.v, x => `${fmtN(x)}%`)} · ${L('虛線＝同業平均', 'dashed = peer avg')} ${fmtN(peerBase(gm.v))}%`, rank: rankWord(gm.v, PEERS), imp: IMPL.gm(gm.v), chart: withBase(bars(PEERS, PEERS.map(p => gm.v[p]), '%'), peerBase(gm.v), '%'), src: L('經營績效（公開財報）', 'Operating results (filings)') });
     // 3 Market view (3-month share price change)
-    const from = lastN(asOf, 91);
+    // Owner 12/15: three period rules. Events = one shared window (EV_DAYS); financials = latest period vs peers
+    // (share price = latest close vs 12 months earlier); structure = cumulative to date. Every card states its period.
+    // Owner 12/15 period rules: financials = monthly (latest published month, not waiting for our report; share price
+    // over the last month; gross margin only exists per quarter); news events = this quarter to date (reset 1/1, 4/1,
+    // 7/1, 10/1); everything else = this year to date (reset 1/1). Companies are compared within the same period.
+    const yr = asOf.slice(0, 4), qStart = `${yr}-${String(Math.floor((+asOf.slice(5, 7) - 1) / 3) * 3 + 1).padStart(2, '0')}-01`, yStart = `${yr}-01-01`;
+    const fromEv = qStart, evLbl = L('本季累計', 'quarter to date'), yearAgo = yStart;
+    const mStart = `${asOf.slice(0, 7)}-01`, from = lastN(mStart, 1); // last close before the month = month-to-date base
+    const per = (a, b) => `${a}～${b}`;
+    // Owner 12/15: periods read like "2026 年 11 月" / "2026 Q3"; the current month, quarter or year is a new period
+    // that restarts from zero and is marked 累計中 until it ends.
+    const qOf = ym => `${ym.slice(0, 4)} Q${Math.ceil(+ym.slice(5, 7) / 3)}`;
+    const mOf = ym => (EN() ? `${ym.slice(0, 7)}` : `${ym.slice(0, 4)} 年 ${+ym.slice(5, 7)} 月`);
+    const run = L('（累計中）', ' (to date)');
     const chg = Object.fromEntries(PEERS.map((p, i) => { const pts = (stocks[i]?.records[0]?.points || []).filter(x => x.value != null); const a = pts.filter(x => x.period_end <= from).at(-1), b = pts.at(-1); return [p, a && b ? (b.value / a.value - 1) * 100 : null]; }));
-    if (chg.asus != null) cards.push({ k: 'value', m: 'stock_close', q: L('市場評價', 'Market view'), big: `${sgn(chg.asus)}%`, sub: L('近 3 個月股價漲跌', 'Share price, last 3 months'), cmp: `${peerLine(chg, x => `${sgn(x)}%`)} · ${L('虛線＝同業平均', 'dashed = peer avg')} ${sgn(peerBase(chg))}%`, rank: rankWord(chg, PEERS), imp: IMPL.stock(chg, yoy?.v), chart: withBase(bars(PEERS, PEERS.map(p => chg[p]), '%'), peerBase(chg), '%'), src: L('經營績效（股價）', 'Operating results (share price)') });
+    if (chg.asus != null) cards.push({ k: 'value', m: 'stock_close', q: L('市場評價', 'Market view'), big: `${sgn(chg.asus)}%`, per: `${mOf(asOf)}${run}`, sub: L('本月股價漲跌', 'Share price, month to date'), cmp: `${peerLine(chg, x => `${sgn(x)}%`)} · ${L('虛線＝同業平均', 'dashed = peer avg')} ${sgn(peerBase(chg))}%`, rank: rankWord(chg, PEERS), imp: IMPL.stock(chg, yoy?.v), chart: withBase(bars(PEERS, PEERS.map(p => chg[p]), '%'), peerBase(chg), '%'), src: L('經營績效（股價）', 'Operating results (share price)') });
     // 4 Rival moves (company actions, last 90 days)
-    const ACT = ['asus', 'acer', 'msi', 'lenovo'], from90 = lastN(asOf, 90);
-    const acts = recs.filter(e => e.event_nature === 'company_action' && (e.stat_date || '') >= from90 && !NOT_ACTION.test(`${e.topic_zh || ''} ${e.topic_en || ''}`));
+    const ACT = ['asus', 'acer', 'msi', 'lenovo'];
+    const acts = recs.filter(e => e.event_nature === 'company_action' && (e.stat_date || '') >= fromEv && !NOT_ACTION.test(`${e.topic_zh || ''} ${e.topic_en || ''}`));
     const actN = Object.fromEntries(ACT.map(p => [p, acts.filter(e => (e.actors || []).includes(p)).length]));
     const topRival = ACT.filter(p => p !== 'asus').sort((a, b) => actN[b] - actN[a])[0];
-    cards.push({ k: 'actions', q: L('對手動作', 'Rival moves'), big: `${actN.asus}`, sub: L('華碩近 90 天 AI PC 行動（件）', 'ASUS AI PC actions, last 90 days'), cmp: ACT.filter(p => p !== 'asus').map(p => `${esc(pname(p))} ${actN[p]}`).join(' · '), imp: IMPL.acts(actN, topRival), rank: actN[topRival] > actN.asus ? L(`${pname(topRival)}出手比華碩多`, `${pname(topRival)} moved more than ASUS`) : L('華碩出手最多', 'ASUS moved most'), chart: bars(ACT, ACT.map(p => actN[p])), src: L('AMC 競爭動態', 'AMC competitive dynamics') });
+    cards.push({ k: 'actions', q: L('對手動作', 'Rival moves'), big: `${actN.asus}`, per: `${qOf(asOf)}${run}`, sub: L('華碩 AI PC 行動（件）', 'ASUS AI PC actions'), cmp: ACT.filter(p => p !== 'asus').map(p => `${esc(pname(p))} ${actN[p]}`).join(' · '), imp: IMPL.acts(actN, topRival), rank: actN[topRival] > actN.asus ? L(`${pname(topRival)}出手比華碩多`, `${pname(topRival)} moved more than ASUS`) : L('華碩出手最多', 'ASUS moved most'), chart: bars(ACT, ACT.map(p => actN[p])), src: L('AMC 競爭動態', 'AMC competitive dynamics') });
     // 5 AI PC share + price bands (SPEC B.17; Taiwan models, one row per model; n shown, n<3 not compared)
     // 6 First to market on each new platform + platform mix (#10 folded in)
-    const S17 = prod ? b17Stats(b17Rows(prod)) : null;
+    const R17 = prod ? b17Rows(prod) : [];
+    // year to date; when this year's Taiwan models are not built yet, the latest full year is shown and labelled so
+    const yrN = y => R17.filter(r => r.inScope && r.pid === 'asus' && String(r.launch || '').startsWith(y)).length;
+    const y17 = yrN(yr) >= MIN_N ? yr : [...new Set(R17.map(r => String(r.launch || '').slice(0, 4)).filter(Boolean))].sort().reverse().find(y => yrN(y) >= MIN_N) || yr;
+    const per17 = y17 === yr ? `${L(`${yr} 年`, yr)}${run}` : L(`${y17} 年（${yr} 年機型資料建置中）`, `${y17} (${yr} models being built)`);
+    const S17 = R17.length ? b17Stats(R17.filter(r => String(r.launch || '').startsWith(y17))) : null;
+    // #6 exception: a new chip platform appears once or twice a year, so first-to-market counts every platform so far
+    const S17all = R17.length ? b17Stats(R17) : null, perAll = L('2024 年起累計（新平台一年只有一兩個）', 'since 2024 (one or two new platforms a year)');
     if (S17 && S17.ins.length) {
       const bb = S17.brand, nTxt = p => bb[p].n >= MIN_N ? pctTxt(bb[p].share) : L('資料建置中', 'being built');
-      cards.push({ k: 'mcrs', q: L('AI PC 佈局', 'AI PC line-up'), big: bb.asus.n >= MIN_N ? pctTxt(bb.asus.share) : '–', sub: L('華碩 AI PC 中 Copilot+ 機種的佔比', 'Copilot+ share of ASUS AI PC models'),
+      cards.push({ k: 'mcrs', per: per17, q: L('AI PC 佈局', 'AI PC line-up'), big: bb.asus.n >= MIN_N ? pctTxt(bb.asus.share) : '–', sub: L('華碩 AI PC 中 Copilot+ 機種的佔比', 'Copilot+ share of ASUS AI PC models'),
         cmp: B17B.filter(p => p !== 'asus').map(p => `${esc(pname(p))} ${nTxt(p)}`).join(' · '), rank: '', imp: IMPL.b17share(S17),
         chart: bars(B17B, B17B.map(p => (bb[p].n >= MIN_N ? Math.round(bb[p].share) : null)), '%'), src: L('MCRS 市場共同性與資源相似性', 'MCRS market commonality & resource similarity') });
-      const comp = S17.plats.filter(p => p.comparable), first = comp.filter(p => p.cell.asus.rel === 0);
-      cards.push({ k: 'mcrs', m: 'b17_first', who: '', q: L('新平台誰先上', 'First on new platforms'), big: comp.length ? `${first.length}/${comp.length}` : '–', sub: L('可比較的新平台中，華碩最快在台上市的平台數', 'comparable new platforms where ASUS was fastest to launch in Taiwan'),
+      const comp = S17all.plats.filter(p => p.comparable), first = comp.filter(p => p.cell.asus.rel === 0);
+      cards.push({ k: 'mcrs', m: 'b17_first', per: perAll, who: '', q: L('新平台誰先上', 'First on new platforms'), big: comp.length ? `${first.length}/${comp.length}` : '–', sub: L('可比較的新平台中，華碩最快在台上市的平台數', 'comparable new platforms where ASUS was fastest to launch in Taiwan'),
         cmp: comp.map(p => `${esc(p.name)} ${L(`華碩第 ${p.cell.asus.d0} 天`, `ASUS day ${p.cell.asus.d0}`)}${p.cell.asus.rel === 0 ? L('（最快）', ' (fastest)') : L(`（晚 ${p.cell.asus.rel} 天）`, ` (+${p.cell.asus.rel} d)`)}`).join(' · ') || L('資料建置中', 'being built'),
-        rank: '', imp: IMPL.b17lag(S17), src: L('Value Net 價值網＋AMC 行動與回應', 'Value Net + AMC action–response') });
+        rank: '', imp: IMPL.b17lag(S17all), src: L('Value Net 價值網＋AMC 行動與回應', 'Value Net + AMC action–response') });
     }
     // 9 (shown after #6) Value Net: ASUS's chip-platform partners that rivals also use (B.15 rule; rival use = B.17 Taiwan models)
     const rr = rel.env.records;
@@ -628,24 +648,37 @@
     const CHIPS = ['intel', 'amd', 'qualcomm'], partners = CHIPS.filter(p => ['coop', 'both'].includes(tie(p)));
     const rivalsOn = v => (S17 ? B17B.filter(b => b !== 'asus' && S17.brand[b].vend[v].n > 0) : []);
     const shared = partners.filter(v => rivalsOn(v).length), bothT = PLATFORMS.filter(p => tie(p) === 'both');
-    if (partners.length) cards.push({ k: 'valuenet', who: '', q: L('價值網', 'Value net'), big: `${shared.length}/${partners.length}`, sub: L('華碩的晶片平台夥伴中，對手也在用的家數', 'ASUS chip partners that rivals also use'),
+    if (partners.length) cards.push({ k: 'valuenet', per: per17, who: '', q: L('價值網', 'Value net'), big: `${shared.length}/${partners.length}`, sub: L('華碩的晶片平台夥伴中，對手也在用的家數', 'ASUS chip partners that rivals also use'),
       cmp: partners.map(v => `${esc(pname(v))}${col()}${rivalsOn(v).length ? esc(names(rivalsOn(v))) : L('對手未見', 'no rival')}`).join(' · '),
       rank: bothT.length ? L(`留意：${names(bothT)}同時是夥伴與對手`, `Watch: ${names(bothT)} both partner and rival`) : '',
       imp: (shared.length === partners.length ? L('對手用的是同一批晶片夥伴，平台本身拉不開差距，值得檢查設計、軟體與上市速度上的差異。', 'Rivals use the same chip partners, so the platform is not a differentiator; design, software and launch speed are. ') : L(`${names(partners.filter(v => !shared.includes(v)))}目前只見華碩採用，是可經營的差異。`, `Only ASUS is seen on ${names(partners.filter(v => !shared.includes(v)))}, a difference worth building on. `)) + (bothT.length ? IMPL.ties(bothT) : ''),
       chart: bars(partners, partners.map(v => rivalsOn(v).length)), src: L('Value Net 價值網', 'Value Net') });
     // 7 Rule changes (PARTS, last 180 days)
-    const from365 = lastN(asOf, 365), recentCh = changes.filter(c => c.date >= from365);
+    const from365 = yearAgo, recentCh = changes.filter(c => c.date >= from365);
     const dimsN = Object.keys(PARTS_ACT).map(d => [d, recentCh.filter(c => c.parts_dimension === d).length]);
-    cards.push({ k: 'parts', who: '', q: L('規則改變', 'Rule changes'), big: `${recentCh.length}`, sub: L('近一年產業賽局轉折（次）', 'Game changes, last 12 months'), imp: IMPL.rules(changes.filter(c => c.date >= from365).length ? changes.filter(c => c.date >= from365) : changes), cmp: changes[0] ? `${L('最近', 'Latest')} ${esc(changes[0].date)}${col()}${esc(clean(changes[0].current_state).slice(0, 40))}…` : '', rank: '', nochart: !recentCh.length,
+    cards.push({ k: 'parts', who: '', q: L('規則改變', 'Rule changes'), big: `${recentCh.length}`, per: `${L(`${yr} 年`, yr)}${run}`, sub: L('產業賽局轉折（次）', 'Game changes'), imp: IMPL.rules(changes.filter(c => c.date >= from365).length ? changes.filter(c => c.date >= from365) : changes), cmp: changes[0] ? `${recentCh.length ? L('最近', 'Latest') : L('今年尚無；上一次', 'None this year; last')} ${esc(changes[0].date)}${col()}${esc(clean(changes[0].current_state).slice(0, 40))}…` : '', rank: '', nochart: !recentCh.length,
       chart: { tooltip: { show: false }, xAxis: { type: 'category', data: dimsN.map(([d]) => PARTS_ACT[d][EN() ? 1 : 0]), axisLabel: { fontSize: 10, color: C.css('--mute') }, axisLine: { show: false }, axisTick: { show: false } }, yAxis: { type: 'value', show: false }, series: [{ type: 'bar', barMaxWidth: 22, data: dimsN.map(([, n]) => n), itemStyle: { color: C.css('--violet'), borderRadius: 4 }, label: { show: true, position: 'top', fontSize: 11 } }] }, src: L('PARTS 賽局理論', 'PARTS game theory') });
     // 8 External forces (PESTEL, last 90 days)
-    const pg = pestelItems(recs, changes, fac).map(g => ({ ...g, recent: g.items.filter(i => String(i.date || '') >= from90) })).filter(g => g.recent.length).sort((a, b) => b.recent.length - a.recent.length);
-    cards.push({ k: 'pestel', who: '', q: L('外部環境', 'External forces'), big: `${pg.length}/6`, sub: L('近 90 天有變化的外部面向', 'dimensions moving, last 90 days'), cmp: pg.slice(0, 3).map(g => `${esc(t('dim_' + g.d))} ${g.recent.length}`).join(' · ') || L('近 90 天無新觀察', 'nothing new in 90 days'), rank: pg[0] ? `${L('最近', 'Latest')}${col()}${esc(String(I18N.D(pg[0].recent[0].text)).slice(0, 36))}` : '', imp: IMPL.pestel(pg[0]?.d), src: L('PESTEL 總體環境', 'PESTEL') });
+    const pg = pestelItems(recs, changes, fac).map(g => ({ ...g, recent: g.items.filter(i => String(i.date || '') >= fromEv) })).filter(g => g.recent.length).sort((a, b) => b.recent.length - a.recent.length);
+    cards.push({ k: 'pestel', who: '', q: L('外部環境', 'External forces'), big: `${pg.length}/6`, per: `${qOf(asOf)}${run}`, sub: L('有變化的外部面向', 'dimensions moving'), cmp: pg.slice(0, 3).map(g => `${esc(t('dim_' + g.d))} ${g.recent.length}`).join(' · ') || L('期間內無新觀察', 'nothing new in this period'), rank: pg[0] ? `${L('最近', 'Latest')}${col()}${esc(String(I18N.D(pg[0].recent[0].text)).slice(0, 36))}` : '', imp: IMPL.pestel(pg[0]?.d), src: L('PESTEL 總體環境', 'PESTEL') });
 
+    // Owner 12/15: the badge is the card's accumulation cycle: 每月更新 = counts restart on the 1st of each month (the past
+    // month stays in the database), 每季 = restart on 1/1, 4/1, 7/1, 10/1, 每年 = restart on 1/1. Numbers are recomputed
+    // at every 08:17 / 19:23 update. Rows: financials, events, structure.
+    const CAD = { m: L('每月更新', 'Monthly'), q: L('每季更新', 'Quarterly'), y: L('每年更新', 'Yearly'), c: L('累計不歸零', 'Cumulative') };
+    const cadOf = c => c.m === 'stock_close' || c.m === 'revenue_monthly_yoy_pct' ? 'm' : c.m === 'gross_margin_pct' || c.k === 'actions' || c.k === 'pestel' ? 'q' : c.m === 'b17_first' ? 'c' : 'y';
+    const ORDER = ['stock_close', 'revenue_monthly_yoy_pct', 'gross_margin_pct', 'actions', 'pestel', 'parts', 'valuenet', 'mcrs', 'b17_first'];
+    const ordOf = c => ORDER.indexOf(c.m && ORDER.includes(c.m) ? c.m : c.k);
+    cards.forEach(c => {
+      c.cad = cadOf(c);
+      c.per ||= c.m === 'revenue_monthly_yoy_pct' ? (yoy?.period ? mOf(yoy.period) : '') : c.m === 'gross_margin_pct' ? (gm?.period ? qOf(gm.period) : '') : `${L(`${yr} 年`, yr)}${run}`;
+    });
+    cards.sort((a, b) => ordOf(a) - ordOf(b));
     main.innerHTML = `${intro}<section class="sec">
       ${secHd(L('華碩現在的位置', 'Where ASUS stands now'), L('華碩 AI PC 競合儀表板｜點選卡片看趨勢', 'ASUS AI PC coopetition dashboard · click a card'), `<button class="link lens-btn" id="ov-lens" type="button">${L('分析視角說明', 'Analysis lenses')}</button>`)}
       <p class="meta ov-meta">${t('data_through')} ${esc(asOf)} · ${L('華碩對照宏碁、微星', 'ASUS vs Acer and MSI')}</p>
-      <div class="dash">${cards.map((c, i) => `<a class="dcard${state.rsub === c.k ? ' on' : ''}" href="${state.rsub === c.k ? '#/home' : `${facetHref(c.k)}${c.m ? `&metric=${c.m}` : ''}`}" aria-expanded="${state.rsub === c.k}"><span class="dq">${esc(c.q)}</span><span class="dbig">${c.who === '' ? '' : esc(pname('asus')) + ' '}<b>${c.big}</b></span><span class="dsub">${c.sub}</span>${c.rank ? `<span class="drank">${esc(c.rank)}</span>` : ''}${c.chart && !c.nochart ? `<div class="mini" id="dm-${i}" aria-hidden="true"></div>` : ''}<span class="dcmp">${c.cmp}</span>${c.imp ? `<span class="dimp">${esc(c.imp)}</span>` : ''}<span class="dsrc">${L('依據', 'Basis')}${col()}${esc(c.src)}</span></a>`).join('')}</div>
+      <p class="meta ov-cad">${L('第一排財務、第二排事件、第三排結構。右上角是累計週期：「每月更新」＝每月 1 日重新累積，上個月的數字保留在資料庫；每季、每年同理。數字每天 08:17、19:23 重算。', 'Rows: financials, events, structure. The badge is the accumulation cycle: Monthly restarts on the 1st (past months stay in the database); quarterly and yearly likewise. Numbers are recomputed at 08:17 and 19:23 Taipei.')}</p>
+      <div class="dash">${cards.map((c, i) => `<a class="dcard${state.rsub === c.k ? ' on' : ''}" href="${state.rsub === c.k ? '#/home' : `${facetHref(c.k)}${c.m ? `&metric=${c.m}` : ''}`}" aria-expanded="${state.rsub === c.k}"><span class="dq">${esc(c.q)}<span class="dcad cad-${c.cad}">${esc(CAD[c.cad])}</span></span><span class="dbig">${c.who === '' ? '' : esc(pname('asus')) + ' '}<b>${c.big}</b></span><span class="dsub">${c.sub}</span><span class="dper">${L('資料期間', 'Period')}${col()}${esc(c.per)}</span>${c.rank ? `<span class="drank">${esc(c.rank)}</span>` : ''}${c.chart && !c.nochart ? `<div class="mini" id="dm-${i}" aria-hidden="true"></div>` : ''}<span class="dcmp">${c.cmp}</span>${c.imp ? `<span class="dimp">${esc(c.imp)}</span>` : ''}<span class="dsrc">${L('依據', 'Basis')}${col()}${esc(c.src)}</span></a>`).join('')}</div>
       
       <a class="facet agentcard" href="#/research"><b>${t('reports')}</b><span>${L('每月研究結論與圖表在「競合研究」。', 'Monthly findings and charts are under Coopetition Research.')}</span><span class="go">${L('看月報 →', 'Open →')}</span></a></section>${extras}`;
     const fsub = state.rsub && FACETS.find(f => f[0] === state.rsub);
@@ -1009,9 +1042,9 @@
     let headline = ''; state.fvImp = '';
     if (m === 'stock_close') {
       const st = await Promise.all(PEERS.map(p => D.file(`metrics/stock_close/${p}.json`).catch(() => null)));
-      const from = lastN(IDX.as_of, 91);
+      const from = lastN(`${IDX.as_of.slice(0, 7)}-01`, 1);
       const chg = Object.fromEntries(PEERS.map((p, i) => { const pts = (st[i]?.records[0]?.points || []).filter(x => x.value != null); const a = pts.filter(x => x.period_end <= from).at(-1), b = pts.at(-1); return [p, a && b ? (b.value / a.value - 1) * 100 : null]; }));
-      headline = `${L('近 3 個月股價漲跌', 'Share price, last 3 months')}${col()}` + PEERS.filter(p => chg[p] != null).map(p => `${esc(pname(p))} ${B(sgn(chg[p]) + '%')}`).join(SEMI());
+      headline = `${L('本月股價漲跌', 'Share price, month to date')}${col()}` + PEERS.filter(p => chg[p] != null).map(p => `${esc(pname(p))} ${B(sgn(chg[p]) + '%')}`).join(SEMI());
       const yc = commonLatest(await D.file('metrics/revenue_monthly_yoy_pct.json').catch(() => null), PEERS);
       state.fvImp = IMPL.stock(chg, yc?.v);
     } else {
