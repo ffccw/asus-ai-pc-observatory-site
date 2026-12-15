@@ -1366,7 +1366,7 @@
     const hello = document.createElement('div'); hello.className = 'msg bot hello'; log.appendChild(hello);
     chatLabels();
     c.querySelector('#chat-x').onclick = closeChat;
-    log.addEventListener('click', e => { const ae = e.target.closest('[data-ae]'); if (ae) { e.preventDefault(); const li = document.getElementById(ae.dataset.ae); if (li) { li.scrollIntoView({ behavior: 'smooth', block: 'center' }); li.classList.add('flash'); setTimeout(() => li.classList.remove('flash'), 1200); } return; } const b = e.target.closest('[data-q]'); if (b) { ta.value = b.dataset.q; ta.focus(); grow(); } });
+    log.addEventListener('click', e => { const ae = e.target.closest('[data-ae]'); if (ae) { e.preventDefault(); const li = document.getElementById(ae.dataset.ae); if (li) { const dt = li.closest('details'); if (dt) dt.open = true; li.scrollIntoView({ behavior: 'smooth', block: 'center' }); li.classList.add('flash'); setTimeout(() => li.classList.remove('flash'), 1200); } return; } const b = e.target.closest('[data-q]'); if (b) { ta.value = b.dataset.q; ta.focus(); grow(); } });
     const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; };
     ta.addEventListener('input', grow);
     ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
@@ -1455,7 +1455,12 @@
     const gaps = [...(o?.gaps || []).map(g => en ? g.text_en || g.text_zh : g.text_zh), ...(m.gaps || []), ...(res.dropped?.length ? [L(`模型輸出中有 ${res.dropped.length} 項未通過驗證，未顯示。`, `${res.dropped.length} model item(s) failed validation and are not shown.`)] : [])].filter(Boolean);
     parts.push(list(L('缺口與限制', 'Gaps and limits'), gaps, g => `<li>${esc(g)}</li>`));
     const items = m.items || [];
-    if (items.length) parts.push(`<section><h4>${t('source_list')}（${items.length}）</h4><ol class="agent-src">${items.map(i => `<li id="${pre}${i.n}" value="${i.n}">${esc(i.date || '')} · ${esc(i.publisher || '')} · ${(() => { const tt = /^https?:\/\//.test(String(i.title || '')) || !i.title ? L('原文連結', 'Original') : i.title; return i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(tt)}</a>` : esc(tt); })()}${(() => { const ex = i.excerpt || (i.excerpts || []).map(e => typeof e === 'string' ? e : e?.text || e?.excerpt).filter(Boolean)[0] || i.summary; const ext = String(ex || '').replace(/&(?:amp;)?nbsp;/g, ' ').replace(/\s+/g, ' ').trim(); return ext && ext !== String(i.title || '').trim() ? `<div class="d">「${esc(ext.slice(0, 240))}」</div>` : ''; })()}</li>`).join('')}</ol></section>`);
+    // Cited sources first; the rest of what was retrieved sits folded below (Owner 12/15: 30 sources for one cited
+    // item read as noise). Numbers stay the same so [n] links still work.
+    const citedN = new Set([o?.direct_answer?.refs, ...['observations', 'frameworks', 'asus_implications'].flatMap(k => (o?.[k] || []).map(x => x.refs || [...(x.before_refs || []), ...(x.after_refs || [])])), ...(o?.history_vs_current || []).map(x => [...(x.before_refs || []), ...(x.after_refs || [])])].flat().filter(Number.isInteger));
+    const srcLi = i => `<li id="${pre}${i.n}" value="${i.n}">${esc(i.date || '')} · ${esc(i.publisher || '')} · ${(() => { const tt = /^https?:\/\//.test(String(i.title || '')) || !i.title ? L('原文連結', 'Original') : i.title; return i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(tt)}</a>` : esc(tt); })()}${(() => { const ex = i.excerpt || (i.excerpts || []).map(e => typeof e === 'string' ? e : e?.text || e?.excerpt).filter(Boolean)[0] || i.summary; const ext = String(ex || '').replace(/&(?:amp;)?nbsp;/g, ' ').replace(/\s+/g, ' ').trim(); return ext && ext !== String(i.title || '').trim() ? `<div class="d">「${esc(ext.slice(0, 240))}」</div>` : ''; })()}</li>`;
+    const citedI = items.filter(i => citedN.has(i.n)), restI = items.filter(i => !citedN.has(i.n));
+    if (items.length) parts.push(`<section><h4>${L('引用來源', 'Cited sources')}（${citedI.length}）</h4>${citedI.length ? `<ol class="agent-src">${citedI.map(srcLi).join('')}</ol>` : ''}${restI.length ? `<details class="agent-more"><summary>${L(`其他檢索到但未引用的資料（${restI.length}）`, `Retrieved but not cited (${restI.length})`)}</summary><ol class="agent-src">${restI.map(srcLi).join('')}</ol></details>` : ''}</section>`);
     // No PDF button: on phones the browser printed the page under the chat, not the answer (Owner 12/15).
     return parts.join('');
   }

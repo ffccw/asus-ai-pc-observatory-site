@@ -385,6 +385,7 @@ code.tech{display:block;margin-top:12px;font-family:ui-monospace,SFMono-Regular,
 .msg.bot blockquote{margin:4px 0;padding:4px 8px;border-left:3px solid var(--line);font-size:12.5px;color:var(--mute)}
 .msg.bot .agent-src{font-size:12.5px}
 .msg.bot .agent-src .d{color:var(--mute)}
+.msg.bot .agent-more{margin-top:6px}.msg.bot .agent-more summary{cursor:pointer;font-size:12.5px;color:var(--mute)}
 .msg .warn,.msg .note{margin:6px 0 0}
 .chat-sug{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:10px}
 .chat-sug .chip{text-align:left;font-size:13px;white-space:normal;cursor:pointer}
