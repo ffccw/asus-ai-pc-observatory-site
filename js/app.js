@@ -413,8 +413,8 @@
   const fmtN = (v, d = 1) => (v == null ? '—' : (Math.round(v * 10 ** d) / 10 ** d).toLocaleString());
   const sgn = v => (v == null ? '—' : `${v > 0 ? '+' : ''}${fmtN(v)}`);
   // Latest period where every peer has a value, so the comparison is like-for-like.
-  function commonLatest(env, ids) {
-    const by = Object.fromEntries(ids.map(p => [p, new Map((env?.records.find(s => s.participant_id === p)?.points || []).filter(x => x.value != null).map(x => [x.period_end.slice(0, 7), x.value]))]));
+  function commonLatest(env, ids, upTo) {
+    const by = Object.fromEntries(ids.map(p => [p, new Map((env?.records.find(s => s.participant_id === p)?.points || []).filter(x => x.value != null && (!upTo || x.period_end <= upTo)).map(x => [x.period_end.slice(0, 7), x.value]))]));
     const periods = [...by[ids[0]].keys()].filter(k => ids.every(p => by[p].has(k))).sort();
     const last = periods.at(-1), prev = periods.at(-2);
     return last ? { period: last, prevPeriod: prev, v: Object.fromEntries(ids.map(p => [p, by[p].get(last)])), pv: Object.fromEntries(ids.map(p => [p, prev ? by[p].get(prev) : null])), hist: periods.slice(-12).map(k => [k, Object.fromEntries(ids.map(p => [p, by[p].get(k)]))]) } : null;
@@ -571,9 +571,54 @@
     }
     return `<div class="report">${out.join('')}</div>`;
   }
+  // Glossary behind the ? on 競合研究 (Owner 12/17): textbook definitions of the frameworks only; no project examples.
+  const GLOSSARY = () => [
+    [L('競合（Coopetition）', 'Coopetition'), L('企業之間同時存在合作與競爭：一起把市場的餅做大時合作，分餅時競爭。', 'Firms cooperate and compete at the same time: they cooperate to make the pie bigger and compete to divide it.'), []],
+    [L('價值網（Value Net）', 'Value Net'), L('Brandenburger 與 Nalebuff 在《競合策略》提出。以一家公司為中心，把和它有關的參與者分成四種角色；同一家公司可以同時扮演好幾種角色。', 'From Brandenburger and Nalebuff\'s "Co-opetition". With one firm at the centre, the players around it take four roles; one player can hold several roles at once.'), [
+      [L('顧客（Customers）', 'Customers'), L('購買公司產品或服務的人或企業。', 'People or firms who buy the company\'s products or services.')],
+      [L('供應商（Suppliers）', 'Suppliers'), L('提供公司所需資源的對象，例如零件、原料、人力與技術。', 'Those who provide the resources the company needs, such as parts, materials, labour and technology.')],
+      [L('競爭者（Competitors）', 'Competitors'), L('顧客擁有它的產品時，會降低對你產品的評價；或供應商供應給它時，會較不願意供應給你。', 'A player is a competitor if customers value your product less when they have its product, or if suppliers find it less attractive to supply you when they also supply it.')],
+      [L('互補者（Complementors）', 'Complementors'), L('顧客擁有它的產品時，會提高對你產品的評價；或供應商供應給它時，也更願意供應給你。', 'A player is a complementor if customers value your product more when they have its product, or if suppliers find it more attractive to supply you when they also supply it.')],
+    ]],
+    [L('PARTS', 'PARTS'), L('同樣出自《競合策略》，是改變賽局的五個要素；改變其中任何一項，賽局就跟著改變。', 'Also from "Co-opetition": the five elements of a game. Changing any one of them changes the game.'), [
+      [L('P 參與者（Players）', 'P – Players'), L('賽局中有哪些參與者。加入或引進新參與者，會改變賽局。', 'Who is in the game. Entering, or bringing in new players, changes it.')],
+      [L('A 附加價值（Added value）', 'A – Added value'), L('有你參與時的整體價值，減去沒有你時的整體價值。附加價值越高，議價力越強。', 'The value of the game with you in it minus its value without you. The more added value, the more bargaining power.')],
+      [L('R 規則（Rules）', 'R – Rules'), L('賽局進行的規則，例如產業標準、合約條款、法規與慣例。', 'How the game is played, such as industry standards, contract terms, laws and customs.')],
+      [L('T 戰術（Tactics）', 'T – Tactics'), L('用來改變其他參與者認知與預期的行動，例如發出訊號、承諾或刻意保持模糊。', 'Actions that shape other players\' perceptions and expectations, such as signalling, commitments or deliberate ambiguity.')],
+      [L('S 範圍（Scope）', 'S – Scope'), L('賽局的邊界。可以把不同賽局連結起來，或切割開來。', 'The boundaries of the game. Games can be linked together or separated.')],
+    ]],
+    [L('MCRS 競爭者分析', 'MCRS competitor analysis'), L('陳明哲提出。用兩個面向判斷兩家公司的競爭程度：兩者都高，就是最直接的對手，也最可能互相出招。', 'By Ming-Jer Chen. Two dimensions judge how directly two firms compete: when both are high, they are the most direct rivals and the likeliest to act against each other.'), [
+      [L('MC 市場共同性（Market Commonality）', 'MC – Market Commonality'), L('兩家公司在同一市場中重疊的程度，例如重疊的產品線、價位、客群與地區，以及這些市場對各自的重要性。', 'How much two firms overlap in the same markets, such as products, price ranges, customers and regions, and how important those markets are to each.')],
+      [L('RS 資源相似性（Resource Similarity）', 'RS – Resource Similarity'), L('兩家公司擁有的資源在種類與數量上相似的程度，例如技術、通路、供應鏈與品牌。', 'How similar two firms\' resources are in type and amount, such as technology, channels, supply chain and brand.')],
+    ]],
+    [L('競爭動態（Competitive Dynamics）', 'Competitive dynamics'), L('陳明哲的競爭動態理論：把競爭看成一來一往的行動與回應。', 'Ming-Jer Chen\'s competitive dynamics: competition seen as a series of actions and responses.'), [
+      [L('競爭行動（Competitive Action）', 'Competitive Action'), L('企業為了提升或防守市場地位而採取的具體、可觀察的行動，例如推出新產品、降價、結盟。', 'A specific, observable move a firm makes to improve or defend its position, such as a product launch, a price cut or an alliance.')],
+      [L('競爭回應（Competitive Response）', 'Competitive Response'), L('對手針對某個競爭行動所做的反擊或跟進；看的是會不會回應、多快回應、怎麼回應。', 'A rival\'s counter-move or follow-up to a competitive action: whether, how fast and how it responds.')],
+    ]],
+    [L('AMC', 'AMC'), L('同樣出自競爭動態理論。一家公司出招後，對手必須三個條件都具備才會回應。', 'Also from competitive dynamics. After one firm acts, a rival responds only if all three conditions hold.'), [
+      [L('A 察覺（Awareness）', 'A – Awareness'), L('對手是否注意到這個行動。', 'Whether the rival notices the action.')],
+      [L('M 動機（Motivation）', 'M – Motivation'), L('對手是否有理由回應，例如這個行動威脅到它重要的市場。', 'Whether the rival has a reason to respond, e.g. the action threatens a market that matters to it.')],
+      [L('C 能力（Capability）', 'C – Capability'), L('對手是否有足夠的資源與能力回應。', 'Whether the rival has the resources and ability to respond.')],
+    ]],
+    [L('價值創造與價值取得', 'Value creation and capture'), L('用來判斷一個策略最後帶來什麼結果。', 'Used to judge what a strategy finally delivers.'), [
+      [L('價值創造（Value Creation）', 'Value Creation'), L('讓整塊餅變大：顧客願意付的價格與提供成本之間的差距變大。', 'Making the pie bigger: widening the gap between what customers will pay and what it costs to supply.')],
+      [L('價值取得（Value Capture）', 'Value Capture'), L('在做大的餅中，自己實際分到多少，通常反映在價格、利潤與毛利率。', 'How much of the pie a firm actually keeps, usually seen in prices, profits and margins.')],
+      [L('取捨（Trade-offs）', 'Trade-offs'), L('選擇做某件事，就必須放棄另一些選項；策略的本質在於選擇不做什麼。', 'Choosing one thing means giving up others; strategy is about choosing what not to do.')],
+    ]],
+    [L('PESTEL 總體環境分析', 'PESTEL analysis'), L('分析影響整個產業的六種外部因素。', 'Six kinds of outside forces that affect a whole industry.'), [
+      [L('P 政治（Political）', 'P – Political'), L('政府政策、關稅、貿易與出口管制。', 'Government policy, tariffs, trade and export controls.')],
+      [L('E 經濟（Economic）', 'E – Economic'), L('景氣、匯率、利率、原物料與零件價格。', 'Business cycle, exchange and interest rates, material and component prices.')],
+      [L('S 社會（Social）', 'S – Social'), L('人口結構、生活與工作型態、消費習慣。', 'Demographics, lifestyles, ways of working, buying habits.')],
+      [L('T 科技（Technological）', 'T – Technological'), L('新技術、研發與技術標準的變化。', 'New technology, R&D and changing technical standards.')],
+      [L('E 環境（Environmental）', 'E – Environmental'), L('氣候、能源、碳排與回收要求。', 'Climate, energy, carbon and recycling requirements.')],
+      [L('L 法律（Legal）', 'L – Legal'), L('法規，例如隱私、資安、反壟斷與消費者保護。', 'Law, such as privacy, security, antitrust and consumer protection.')],
+    ]],
+  ];
+  const glossaryHtml = () => GLOSSARY().map(([h, intro, items]) => `<h4 class="gl-h">${esc(h)}</h4>${intro ? `<p class="gl-intro">${esc(intro)}</p>` : ''}${items.length ? `<dl class="lens">${items.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}`).join('');
   async function researchIndex() {
-    main.innerHTML = `<section class="sec"><div class="page-hd"><h1>${t('nav_research')}</h1><p class="meta">${L('每月研究結論；只公開經負責人核准的月報', 'Monthly findings; only owner-approved reports are public')} · ${t('data_through')} ${esc(IDX.as_of)}</p></div>
+    main.innerHTML = `<section class="sec"><div class="page-hd gl-wrap"><button type="button" class="gl-btn noprint" id="gl-open" aria-label="${L('名詞與理論說明', 'Glossary and frameworks')}" title="${L('名詞與理論說明', 'Glossary and frameworks')}">?</button><h1>${t('nav_research')}</h1><p class="meta">${L('每月研究結論；只公開經負責人核准的月報', 'Monthly findings; only owner-approved reports are public')} · ${t('data_through')} ${esc(IDX.as_of)}</p></div>
       <div id="r-reports"></div></section>`;
+    main.querySelector('#gl-open').onclick = () => openDrawer(L('名詞與理論說明', 'Glossary and frameworks'), glossaryHtml());
     await reportsBlock(state.research.view === 'month' ? state.research : { view: 'cum' });
   }
   async function overview({ extras = '', intro = '' } = {}) {
@@ -740,17 +785,21 @@
       <div class="filters noprint">${chipGroup('gran', [['year', L('年', 'Year')], ['quarter', L('季', 'Quarter')], ['month', L('月', 'Month')]], [s.gran], L('時間', 'Period'))}</div>
       ${(() => {
         const LANE = ['asus', 'acer', 'msi', 'lenovo', 'intel', 'qualcomm', 'nvidia', 'microsoft'];
-        const from90 = lastN(IDX.as_of, 90);
+        // the window follows the 年／季／月 chips (Owner 12/16): this year, this quarter or this month, to date
+        const y0 = IDX.as_of.slice(0, 4), q0 = Math.floor((+IDX.as_of.slice(5, 7) - 1) / 3);
+        const from90 = s.gran === 'year' ? `${y0}-01-01` : s.gran === 'quarter' ? `${y0}-${String(q0 * 3 + 1).padStart(2, '0')}-01` : `${IDX.as_of.slice(0, 7)}-01`;
+        const winZ = s.gran === 'year' ? `今年（${y0} 年，累計中）` : s.gran === 'quarter' ? `本季（${y0} Q${q0 + 1}，累計中）` : `本月（${y0} 年 ${+IDX.as_of.slice(5, 7)} 月，累計中）`;
+        const winE = s.gran === 'year' ? `this year (${y0}, to date)` : s.gran === 'quarter' ? `this quarter (${y0} Q${q0 + 1}, to date)` : `this month (${IDX.as_of.slice(0, 7)}, to date)`;
         const rec = acts.filter(e => e.stat_date >= from90 && e.stat_date <= IDX.as_of);
         const wk = d => { const t0 = Date.parse(d); return Math.floor((t0 / 864e5 + 3) / 7); };
         const launchW = p => new Set(rec.filter(e => (e.actors || []).includes(p) && e.action_category === 'product_tech').map(e => wk(e.stat_date)));
         const aw = launchW('asus'), rw = new Set(['acer', 'msi', 'lenovo'].flatMap(p => [...launchW(p)]));
         const both = [...aw].filter(w => rw.has(w)).length;
-        state.faLane = { LANE, rec };
-        return panel('fa-lane', L('同期對照：近 90 天各家在做什麼', 'Side by side: what each company did in the last 90 days'), `<span>${L('一點一件行動，顏色是行動類別；點一下看內容', 'One dot per action, coloured by category; click for details')}</span>`,
-          `<p class="take">${aw.size ? L(`華碩有 ${aw.size} 週推出產品，其中 ${both} 週宏碁、微星或聯想也在同一週推產品；各家幾乎同時出手，但來源沒有說誰在回應誰，所以只能說「同時」，不能說「跟進」。`, `ASUS launched products in ${aw.size} weeks; in ${both} of them Acer, MSI or Lenovo launched in the same week. They move at the same time, but no source says who responded to whom.`) : L('近 90 天華碩沒有產品類行動。', 'No ASUS product actions in the last 90 days.')}</p>
+        state.faLane = { LANE, rec, from: from90 };
+        return panel('fa-lane', L(`同期對照：${winZ}各家在做什麼`, `Side by side: what each company did ${winE}`), `<span>${L('一點一件行動，顏色是行動類別；點一下看內容', 'One dot per action, coloured by category; click for details')}</span>`,
+          `<p class="take">${aw.size ? L(`華碩有 ${aw.size} 週推出產品，其中 ${both} 週宏碁、微星或聯想也在同一週推產品；各家幾乎同時出手，但來源沒有說誰在回應誰，所以只能說「同時」，不能說「跟進」。`, `ASUS launched products in ${aw.size} weeks; in ${both} of them Acer, MSI or Lenovo launched in the same week. They move at the same time, but no source says who responded to whom.`) : L(`${winZ}華碩沒有產品類行動。`, `No ASUS product actions ${winE}.`)}</p>
            ${IMP(esc(IMPL.lane(aw.size, both)))}
-           <div class="chart" id="fa-lc" tabindex="0" role="img" aria-label="${L('近 90 天各企業行動時間軸', 'Company actions, last 90 days')}" style="height:${46 * LANE.length + 80}px"></div>
+           <div class="chart" id="fa-lc" tabindex="0" role="img" aria-label="${L(`${winZ}各企業行動時間軸`, `Company actions, ${winE}`)}" style="height:${46 * LANE.length + 80}px"></div>
            <details class="sr-text"><summary>${t('text_eq')}</summary>${LANE.map(p => `<p>${esc(pname(p))}${col()}${rec.filter(e => (e.actors || []).includes(p)).length}</p>`).join('')}</details>`);
       })()}
       ${panel('fa-heat', s.mode === 'share' ? L('誰最積極：各期行動佔比（%）', 'Who is most active: share of actions per period (%)') : L('企業 × 時間：已收錄行動數', 'Company × period: recorded actions'), `<span>${L('點格子看該企業該期的行動清單', 'Click a cell for the list')}</span>`, `<div class="chart" id="fa-hc" tabindex="0" role="img" aria-label="${L('企業 × 時間行動熱力圖', 'Company × period heatmap')}" style="height:${Math.max(260, 46 * s.comps.length + 70)}px"></div><div id="fa-list" aria-live="polite"><p class="note">${L('↑ 點任一格，這裡會列出該公司該期的行動與來源。', '↑ Click any cell to list that company\'s actions and sources here.')}</p></div><details class="sr-text"><summary>${t('text_eq')}</summary><div class="scroll"><table class="mx"><tr><th>${t('company')}</th>${periods.map(k => `<th>${k}</th>`).join('')}<th>Σ</th></tr>${s.comps.map(p => `<tr><td>${esc(pname(p))}</td>${periods.map(k => `<td>${cell(p, k).length}${s.mode === 'share' ? ` (${val(p, k)}%)` : ''}</td>`).join('')}<td>${tot(p)}</td></tr>`).join('')}</table></div></details>`)}
@@ -770,9 +819,9 @@
       visualMap: { min: 0, max: Math.max(1, ...data.map(d => d[2])), orient: 'horizontal', left: 'center', bottom: 0, itemHeight: 120, inRange: { color: [C.css('--panel'), C.css('--blue')] }, textStyle: { color: C.css('--mute') } },
       series: [{ type: 'heatmap', data, itemStyle: { borderColor: C.css('--line'), borderWidth: 1 }, label: { show: true, formatter: p => p.value[2] ? `${p.value[2]}${s.mode === 'share' ? '%' : ''}` : '' } }] });
     hc.on('click', p => showList(s.comps[p.value[1]], periods[p.value[0]], true));
-    { const { LANE, rec } = state.faLane; const lc = host.querySelector('#fa-lc');
+    { const { LANE, rec, from: laneFrom } = state.faLane; const lc = host.querySelector('#fa-lc');
       if (lc) { const ch = C.mount(lc, { tooltip: { formatter: p => `${esc(p.data.d)} ${esc(pname(p.data.p))}<br>${esc(p.data.txt)}` }, legend: { bottom: 0, textStyle: { color: C.css('--mute') } }, grid: { left: 70, right: 20, top: 10, bottom: 50 },
-        xAxis: { type: 'time', min: lastN(IDX.as_of, 90), max: IDX.as_of, ...C.axis() }, yAxis: { type: 'category', data: LANE.map(pname), inverse: true, ...C.axis() },
+        xAxis: { type: 'time', min: laneFrom, max: IDX.as_of, ...C.axis() }, yAxis: { type: 'category', data: LANE.map(pname), inverse: true, ...C.axis() },
         series: CATS.filter(c => c !== 'non_action').map(c => ({ name: t('c_' + c), type: 'scatter', symbolSize: 12, data: rec.filter(e => (e.action_category || 'other_unknown') === c).flatMap(e => (e.actors || []).filter(p => LANE.includes(p)).map(p => ({ value: [e.stat_date, pname(p)], d: e.stat_date, p, txt: title(e), id: e.event_id }))) })) });
         ch.on('click', p => { const e = ev.records.find(x => x.event_id === p.data.id); if (e) openDrawer(title(e), evidenceHtml((e.evidence_ids || []).map(i => evMap.get(i)).filter(Boolean))); }); } }
 
@@ -1039,25 +1088,37 @@
     if (!VM.includes(state.metric)) state.metric = 'revenue_monthly_yoy_pct';
     state.mparts = [...PEERS];
     const m = state.metric;
-    let headline = ''; state.fvImp = '';
-    if (m === 'stock_close') {
-      const st = await Promise.all(PEERS.map(p => D.file(`metrics/stock_close/${p}.json`).catch(() => null)));
-      const from = lastN(`${IDX.as_of.slice(0, 7)}-01`, 1);
-      const chg = Object.fromEntries(PEERS.map((p, i) => { const pts = (st[i]?.records[0]?.points || []).filter(x => x.value != null); const a = pts.filter(x => x.period_end <= from).at(-1), b = pts.at(-1); return [p, a && b ? (b.value / a.value - 1) * 100 : null]; }));
-      headline = `${L('本月股價漲跌', 'Share price, month to date')}${col()}` + PEERS.filter(p => chg[p] != null).map(p => `${esc(pname(p))} ${B(sgn(chg[p]) + '%')}`).join(SEMI());
-      const yc = commonLatest(await D.file('metrics/revenue_monthly_yoy_pct.json').catch(() => null), PEERS);
-      state.fvImp = IMPL.stock(chg, yc?.v);
-    } else {
-      const env = await D.file(`metrics/${m}.json`).catch(() => null);
-      const c = commonLatest(env, PEERS);
-      if (c) state.fvImp = m === 'gross_margin_pct' ? IMPL.gm(c.v) : IMPL.yoy(c.v);
-      if (c) headline = `${m === 'gross_margin_pct' ? L('最新季毛利率', 'Latest quarterly gross margin') : L('最新月營收年增率', 'Latest monthly revenue YoY')}（${esc(c.period)}）${col()}${PEERS.map(p => `${esc(pname(p))} ${B((m === 'gross_margin_pct' ? fmtN(c.v[p]) : sgn(c.v[p])) + '%')}`).join(SEMI())}`;
-    }
-    host.innerHTML = lead([
-      headline,
-      IMP(esc(state.fvImp || '')),
-      ch[0] ? `${L('圖上紫色虛線是賽局轉折的日期', 'Purple dashed lines mark turning-point dates')}${L('，最近一次', '; latest')}${col()}${esc(ch[0].date)} ${esc(clean(ch[0].current_state))}` : '',
-    ], L('來源：公開資訊觀測站、證交所、股價。', 'Sources: MOPS, TWSE, stock prices.')) + `<div id="r-b06"></div>`;
+    // The lead follows the chart's time range (Owner 12/16): latest value and latest turning point INSIDE the range.
+    // Called once for the full range, then again whenever the slider moves (b06 → state.onZoom).
+    const st = m === 'stock_close' ? await Promise.all(PEERS.map(p => D.file(`metrics/stock_close/${p}.json`).catch(() => null))) : null;
+    const env = m === 'stock_close' ? null : await D.file(`metrics/${m}.json`).catch(() => null);
+    const yEnv = m === 'stock_close' ? await D.file('metrics/revenue_monthly_yoy_pct.json').catch(() => null) : null;
+    const leadHtml = (lo, hi) => {
+      const full = !lo && !hi; let headline = ''; state.fvImp = '';
+      const inR = d => (!lo || d >= lo) && (!hi || d <= hi);
+      if (m === 'stock_close') {
+        const from = full ? lastN(`${IDX.as_of.slice(0, 7)}-01`, 1) : null;
+        const chg = Object.fromEntries(PEERS.map((p, i) => { const pts = (st[i]?.records[0]?.points || []).filter(x => x.value != null);
+          const b = pts.filter(x => inR(x.period_end)).at(-1); const a = full ? pts.filter(x => x.period_end <= from).at(-1) : pts.filter(x => inR(x.period_end))[0];
+          return [p, a && b && a !== b ? (b.value / a.value - 1) * 100 : null]; }));
+        headline = `${full ? L('本月股價漲跌', 'Share price, month to date') : L(`圖表區間股價漲跌（${lo}～${hi}）`, `Share price over the chart range (${lo} to ${hi})`)}${col()}` + PEERS.filter(p => chg[p] != null).map(p => `${esc(pname(p))} ${B(sgn(chg[p]) + '%')}`).join(SEMI());
+        const yc = commonLatest(yEnv, PEERS, hi);
+        state.fvImp = IMPL.stock(chg, yc?.v);
+      } else {
+        const c = commonLatest(env, PEERS, hi);
+        if (c) state.fvImp = m === 'gross_margin_pct' ? IMPL.gm(c.v) : IMPL.yoy(c.v);
+        const lab = m === 'gross_margin_pct' ? (full ? L('最新季毛利率', 'Latest quarterly gross margin') : L('圖表範圍內最新季毛利率', 'Latest quarterly gross margin in the chart range')) : (full ? L('最新月營收年增率', 'Latest monthly revenue YoY') : L('圖表範圍內最新月營收年增率', 'Latest monthly revenue YoY in the chart range'));
+        if (c) headline = `${lab}（${esc(c.period)}）${col()}${PEERS.map(p => `${esc(pname(p))} ${B((m === 'gross_margin_pct' ? fmtN(c.v[p]) : sgn(c.v[p])) + '%')}`).join(SEMI())}`;
+      }
+      const chR = ch.filter(c => inR(c.date));
+      return lead([
+        headline,
+        IMP(esc(state.fvImp || '')),
+        chR[0] ? `${L('圖上紫色虛線是賽局轉折的日期', 'Purple dashed lines mark turning-point dates')}${full ? L('，最近一次', '; latest') : L('，圖表範圍內最近一次', '; latest in the chart range')}${col()}${esc(chR[0].date)} ${esc(clean(chR[0].current_state))}` : (ch[0] ? L('圖表範圍內沒有賽局轉折。', 'No turning point in the chart range.') : ''),
+      ], L('來源：公開資訊觀測站、證交所、股價。', 'Sources: MOPS, TWSE, stock prices.'));
+    };
+    host.innerHTML = `<div id="fv-lead">${leadHtml()}</div><div id="r-b06"></div>`;
+    state.onZoom = (lo, hi, whole) => { const el = host.querySelector('#fv-lead'); if (el) el.innerHTML = whole ? leadHtml() : leadHtml(lo, hi); };
     state.markers = ch;
     await b06('#r-b06');
   }
@@ -1299,11 +1360,20 @@
     el.querySelectorAll('[data-mp]').forEach(b => b.onclick = () => { const p = b.dataset.mp; state.mparts = ps.includes(p) ? ps.filter(x => x !== p) : [...ps, p]; b06(target); });
     if (!series.length) return;
     const yAxes = units.map((u, i) => ({ type: 'value', name: lbl(u), position: i ? 'right' : 'left', scale: true, ...C.axis() }));
-    C.mount(el.querySelector('#b06c'), { tooltip: { trigger: 'axis' }, xAxis: { type: 'time', ...C.axis() }, yAxis: yAxes.length ? yAxes : [{ type: 'value' }],
+    const chart = C.mount(el.querySelector('#b06c'), { tooltip: { trigger: 'axis' }, xAxis: { type: 'time', ...C.axis() }, yAxis: yAxes.length ? yAxes : [{ type: 'value' }],
       dataZoom: [{ type: 'inside' }, { type: 'slider', height: 18, bottom: 4 }],
       series: series.map((s, si) => ({ name: (s.participant_id ? pname(s.participant_id) : (I18N.lang === 'en' ? 'market' : '市場')), type: 'line', showSymbol: m !== 'stock_close' && !m.startsWith('fx'), connectNulls: false, yAxisIndex: Math.max(0, units.indexOf(s.unit)), data: s.points.map(p => [p.period_end, p.value]),
         ...(si === 0 && target === '#r-b06' && state.rsub === 'value' && state.markers?.length ? { markLine: { symbol: 'none', silent: false, label: { show: true, formatter: p => p.data.short, color: C.css('--mute'), fontSize: 10, rotate: 0 }, lineStyle: { color: C.css('--violet'), type: 'dashed', width: 1 },
           tooltip: { formatter: p => esc(p.data.full) }, data: state.markers.map(c => ({ xAxis: c.date, short: c.parts_dimension, full: `${c.date} ${clean(c.current_state)}` })) } } : {}) })) });
+    if (chart && target === '#r-b06' && state.rsub === 'value' && state.onZoom) {
+      const day = v => new Date(v + 8 * 3600e3).toISOString().slice(0, 10);
+      const all = series.flatMap(s => s.points.map(p => p.period_end)).sort(), first = all[0], last = all.at(-1);
+      chart.on('datazoom', () => {
+        const ext = chart.getModel().getComponent('xAxis', 0).axis.scale.getExtent();
+        const lo = day(ext[0]), hi = day(ext[1]);
+        state.onZoom(lo, hi, lo <= first && hi >= last);
+      });
+    }
     if (state.rsub === 'value' && state.markers?.length) el.insertAdjacentHTML('beforeend', `<p class="note method">${I18N.lang === 'en' ? 'Dashed lines mark dated game turning points (PARTS): P = Players, A = Added value, R = Rules, T = Tactics, S = Scope. Hover or tap a line for the event. Co-occurrence is context, not causation.' : '虛線標示有日期的賽局轉折（PARTS 賽局理論）：P＝參與者、A＝附加價值、R＝規則、T＝戰術、S＝範圍。滑過或點虛線可看是什麼事件；同時出現只是脈絡，不代表因果。'}</p>`);
   }
 
@@ -1411,6 +1481,8 @@
       for (let i = 0; i < 90 && !['success', 'insufficient', 'rejected', 'failed', 'rate_limited'].includes(st); i++) {
         show(st); await new Promise(z => setTimeout(z, 2000)); res = await D.agentGet(r.request_id, r.token); st = res.status;
       }
+      // Still not finished after polling: say so instead of leaving the spinner running (12/16).
+      if (!['success', 'insufficient', 'rejected', 'failed', 'rate_limited'].includes(st)) { st = 'failed'; res = { ...res, status: 'failed', reason: 'timeout', output: null }; }
       show(st, renderAgentOutput(res, st));
       out.scrollIntoView({ block: 'start' });
     } catch (e) { const code = e.body?.error || e.message; const M = { invalid_course_access: L('這個暱稱不在 Moodle 白名單上，請確認拼字或聯絡小組。', 'This nickname is not on the allowlist. Check the spelling or contact the team.'), nickname_required: L('請先輸入暱稱（1–40 字）。', 'Enter a nickname (1–40 characters) first.'), daily_quota: L('今天的免費資料庫額度已用完，問問 Agent 會在台北時間早上 8 點自動恢復。網站其他頁面不受影響。', 'Today\'s free database quota is used up. The agent comes back automatically at 08:00 Taipei time; the rest of the site still works.'), 'Failed to fetch': L('連不上 Agent 服務，請稍後再試。', 'Could not reach the agent service. Please try again later.') };
@@ -1431,13 +1503,15 @@
   // asus_implications, alternatives, gaps} and manifest.items (everything sent to the model, numbered for [n] refs).
   function renderAgentOutput(res, st) {
     const o = res?.output, m = res?.manifest || {};
-    const why = { model_failed: L('AI 模型（Gemini 免費版）暫時忙碌，這次沒有產生結果，請約 1 分鐘後再試一次。', 'The AI model (Gemini free tier) was busy and returned no result. Please try again in about a minute.'), engine_error: L('資料庫正在更新（每天固定排程會短暫鎖定約幾分鐘），這次沒有完成，請過 2～3 分鐘再問一次。', 'The research database was being refreshed (a scheduled update locks it for a few minutes). Please ask again in 2–3 minutes.'), data_updating: L('資料庫正在更新（每天固定排程會短暫鎖定約幾分鐘），這次沒有完成，請過 2～3 分鐘再問一次。', 'The research database was being refreshed (a scheduled update locks it for a few minutes). Please ask again in 2–3 minutes.'), no_triage_batch: L('目前還沒有完成分流的新聞批次可以探索。', 'No triaged news batch is available yet.') }[res?.reason || res?.error];
+    const why = { timeout: L('這題處理太久（AI 模型回應太慢），系統已停止，請再問一次。', 'This question took too long (the AI model was slow) and was stopped. Please ask again.'), model_failed: L('AI 模型（Gemini 免費版）暫時忙碌，這次沒有產生結果，請約 1 分鐘後再試一次。', 'The AI model (Gemini free tier) was busy and returned no result. Please try again in about a minute.'), engine_error: L('資料庫正在更新（每天固定排程會短暫鎖定約幾分鐘），這次沒有完成，請過 2～3 分鐘再問一次。', 'The research database was being refreshed (a scheduled update locks it for a few minutes). Please ask again in 2–3 minutes.'), data_updating: L('資料庫正在更新（每天固定排程會短暫鎖定約幾分鐘），這次沒有完成，請過 2～3 分鐘再問一次。', 'The research database was being refreshed (a scheduled update locks it for a few minutes). Please ask again in 2–3 minutes.'), no_triage_batch: L('目前還沒有完成分流的新聞批次可以探索。', 'No triaged news batch is available yet.') }[res?.reason || res?.error];
     if (why && !o) return `<p class="note">${esc(why)}</p>${m.items?.length ? `<p class="meta">${L(`已取出 ${m.items.length} 則資料，但未送出結果。`, `${m.items.length} items were retrieved but no result was produced.`)}</p>` : ''}`;
     if (!o && !m.items) return res?.reason ? `<p class="note">${esc(res.reason)}</p>` : '';
     const en = I18N.lang === 'en', tx = x => esc(en ? x.text_en || x.text_zh : x.text_zh || x.text_en || '');
     // [n] jumps to source n of THIS answer inside the chat (ids are per answer; a plain #aeN hash would route the page)
     const pre = 'ae' + Math.random().toString(36).slice(2, 7) + '-';
-    const refs = ns => (ns || []).length ? ` <span class="refs">[${ns.map(n => `<a href="#" data-ae="${pre}${n}">${n}</a>`).join(', ')}]</span>` : '';
+    // href = the source itself, so a copied answer keeps real links; a click still jumps to the source list in the chat
+    const urlOf = n => (m.items || []).find(i => i.n === n)?.url || '#';
+    const refs = ns => (ns || []).length ? ` <span class="refs">[${ns.map(n => `<a href="${esc(urlOf(n))}" data-ae="${pre}${n}">${n}</a>`).join(', ')}]</span>` : '';
     const list = (title, arr, f) => arr?.length ? `<section><h4>${esc(title)}</h4><ul>${arr.map(f).join('')}</ul></section>` : '';
     const parts = [];
     const cutoff = m.cutoff || m.cutoff_day;
@@ -1476,6 +1550,7 @@
     routing = true;
     try { do { rerun = false; await render(); } while (rerun); } finally { routing = false; }
   }
+  let lastNavKey = null;
   async function render() {
     C.disposeAll(); closeDrawer(); stopPlay(); voiceStop(); state.vn = null; document.body.classList.remove('hf-open');
     const [k, qs] = (location.hash.replace(/^#\/?/, '') || 'home').split('?');
@@ -1484,6 +1559,11 @@
     const [k0, sub] = k.split('/'); state.rsub = k0 === 'research' ? (sub || null) : (k0 === 'home' || !k0) && FACETS.some(f => f[0] === hp.get('f')) ? hp.get('f') : null; state.markers = null;
     if ((k0 === 'home' || !k0) && /^[a-z_0-9]+$/.test(hp.get('metric') || '')) state.metric = hp.get('metric');
     const page = PAGES[k0] ? k0 : 'home';
+    // A new page opens at the top (Owner 12/16). Same page (home with or without a card sheet, chip and filter
+    // changes) keeps its place, so closing a card sheet still returns to where the reader was.
+    const navKey = page === 'research' ? `research/${sub || ''}` : page;
+    if (lastNavKey !== null && navKey !== lastNavKey) window.scrollTo(0, 0);
+    lastNavKey = navKey;
     if (k0 === 'agent') setTimeout(openChat, 0); // old links to #/agent open the chat window over home
     renderNav(page);
     try { await PAGES[page](); } catch (e) { console.error(e); main.innerHTML = `<p class="warn">${esc(e.message)}</p>`; }

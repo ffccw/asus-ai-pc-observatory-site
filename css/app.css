@@ -437,3 +437,6 @@ nav.top button{white-space:nowrap}
 @media print{#totop{display:none}}
 
 .agent-src li.flash{background:color-mix(in srgb,var(--blue) 14%,transparent);border-radius:6px;transition:background .3s}
+
+.gl-wrap{position:relative}.gl-btn{position:absolute;top:44px;right:0;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink,inherit);font-weight:700;font-size:17px;cursor:pointer;line-height:1}.gl-btn:hover{border-color:var(--blue);color:var(--blue)}.gl-h{margin:18px 0 0;font-size:1rem;color:var(--blue)}.gl-h:first-child{margin-top:0}@media (max-width:560px){.gl-btn{top:28px}}
+.gl-intro{font-size:14px;color:var(--muted,#555);margin:4px 0 8px;line-height:1.6}
