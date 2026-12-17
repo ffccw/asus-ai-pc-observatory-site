@@ -122,7 +122,7 @@
       upd();
     }
   }
-  document.getElementById('theme').onclick = () => { const n = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; try { localStorage.setItem('g2-theme', n); } catch {} route(); };
+  document.getElementById('theme').onclick = () => { const n = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; try { localStorage.setItem('g2-theme-v2', n); } catch {} route(); };
 
   // EN mode: text built from shared templates can still carry full-width punctuation (（）：、；，).
   // Normalise it in any text node that has no Chinese characters (Chinese text and source quotes are left as recorded).

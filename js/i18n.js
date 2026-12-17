@@ -51,10 +51,12 @@
   const DATA = window.I18N_DATA || {};
   // Generated labels with a fixed Chinese word (e.g. metric source titles "acer 2024-01 營收").
   const PAT = [[/^(\S+) (\d{4}-\d{2}(?:-\d{2})?) 營收$/, '$1 $2 revenue'], [/^(\S+) (\d{4}-\d{2}(?:-\d{2})?) 毛利率$/, '$1 $2 gross margin'], [/^(\S+) (\d{4}-\d{2}(?:-\d{2})?) 收盤價$/, '$1 $2 close']];
-  let lang = (() => { try { return localStorage.getItem('g2-lang') || 'zh'; } catch { return 'zh'; } })();
+  // Default is English (Owner 12/17); Chinese only after the visitor switches it. Key v2 resets choices saved under the old zh default.
+  let lang = (() => { try { return localStorage.getItem('g2-lang-v2') === 'zh' ? 'zh' : 'en'; } catch { return 'en'; } })();
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
   const I18N = {
     get lang() { return lang; },
-    set(l) { lang = l; try { localStorage.setItem('g2-lang', l); } catch {} document.documentElement.lang = l === 'en' ? 'en' : 'zh-Hant'; },
+    set(l) { lang = l; try { localStorage.setItem('g2-lang-v2', l); } catch {} document.documentElement.lang = l === 'en' ? 'en' : 'zh-Hant'; },
     // Chinese-only research text → English from the curated dictionary (exact match), else unchanged.
     D(x) { if (lang !== 'en' || x == null) return x; const k = String(x).trim(); return DATA[k] || DATA[k.replace(/\*\*/g, '')] || PAT.reduce((v, [re, to]) => v.replace(re, to), String(x)); },
     t(k) { const v = S[k]; return v ? v[lang === 'en' ? 1 : 0] : k; },
