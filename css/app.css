@@ -440,3 +440,9 @@ nav.top button{white-space:nowrap}
 
 .gl-wrap{position:relative}.gl-btn{position:absolute;top:44px;right:0;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink,inherit);font-weight:700;font-size:17px;cursor:pointer;line-height:1}.gl-btn:hover{border-color:var(--blue);color:var(--blue)}.gl-h{margin:18px 0 0;font-size:1rem;color:var(--blue)}.gl-h:first-child{margin-top:0}@media (max-width:560px){.gl-btn{top:28px}}
 .gl-intro{font-size:14px;color:var(--muted,#555);margin:4px 0 8px;line-height:1.6}
+/* First load on a slow phone (12/21): until the page has rendered, keep the footer hidden and hold the screen
+   with a loading line, so the visitor never opens onto a lone footer. data-ready is set once the first page renders. */
+body:not([data-ready="1"]) #foot{display:none}
+#main:empty{min-height:70vh;display:flex;align-items:center;justify-content:center}
+#main:empty::before{content:"Loading…";color:var(--mute);font-size:15px;animation:typing 1.4s infinite}
+html:lang(zh) #main:empty::before{content:"載入中…"}
